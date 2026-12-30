@@ -29,34 +29,53 @@ export interface OcrDoc {
   pages: number[];
 }
 
-/** 标题关键词 -> DOC_TYPES 的 key（先判长的，避免 PACKING LIST 抢了 INVOICE & PACKING LIST）。 */
-const TITLE_RULES: { re: RegExp; key: string; cn: string }[] = [
-  { re: /INVOICE\s*&\s*PACKING LIST/, key: 'invoice_packing_list', cn: '发票装箱单' },
-  { re: /DDP\s+CUSTOMS DECLARATION/, key: 'ddp_clearance', cn: 'DDP 双清报关单' },
-  { re: /CUSTOMS DECLARATION/, key: 'customs_declaration', cn: '报关单' },
-  { re: /PRODUCT CATALOGUE/, key: 'product_catalogue', cn: '产品画册' },
-  { re: /COSTING SHEET/, key: 'fob_sheet', cn: 'FOB 表单' },
-  { re: /PROFORMA/, key: 'proforma_invoice', cn: '形式发票' },
-  { re: /COMMERCIAL INVOICE/, key: 'commercial_invoice', cn: '商业发票' },
-  { re: /PACKING LIST/, key: 'packing_list', cn: '装箱单' },
-  { re: /BOOKING NOTE/, key: 'booking_note', cn: '订舱委托书' },
-  { re: /SHIPPING ADVICE/, key: 'shipping_advice', cn: '装运通知' },
-  { re: /OF ORIGIN/, key: 'certificate_origin', cn: '原产地证' },
-  { re: /INSURANCE CERTIFICATE/, key: 'insurance_certificate', cn: '保险凭证' },
-  { re: /INSPECTION CERTIFICATE/, key: 'inspection_certificate', cn: '检验证书' },
-  { re: /FUMIGATION CERTIFICATE/, key: 'fumigation_certificate', cn: '熏蒸证书' },
-  { re: /BILL OF EXCHANGE/, key: 'bill_of_exchange', cn: '汇票' },
-  { re: /BENEFICIARY/, key: 'beneficiary_certificate', cn: '受益人证明' },
-  { re: /SALES CONTRACT/, key: 'sales_contract', cn: '销售合同' },
-  { re: /QUOTATION/, key: 'quotation', cn: '报价单' },
+/**
+ * 标题关键词 -> DOC_TYPES 的 key（先判长的，避免 PACKING LIST 抢了 INVOICE & PACKING LIST）。
+ * 匹配是容错的：先把文字归一化（去空格标点、I/l/1、O/0、5/S、8/B、6/G 这类 OCR
+ * 常见误读归一），再比对去掉空格标点后的关键词——标题错一两个字母也不会整页丢。
+ * 关键词表本身的语义和顺序不变，不发明新的单证种类。
+ */
+const TITLE_RULES: { phrase: string; key: string; cn: string }[] = [
+  { phrase: 'INVOICE & PACKING LIST', key: 'invoice_packing_list', cn: '发票装箱单' },
+  { phrase: 'DDP CUSTOMS DECLARATION', key: 'ddp_clearance', cn: 'DDP 双清报关单' },
+  { phrase: 'CUSTOMS DECLARATION', key: 'customs_declaration', cn: '报关单' },
+  { phrase: 'PRODUCT CATALOGUE', key: 'product_catalogue', cn: '产品画册' },
+  { phrase: 'COSTING SHEET', key: 'fob_sheet', cn: 'FOB 表单' },
+  { phrase: 'PROFORMA', key: 'proforma_invoice', cn: '形式发票' },
+  { phrase: 'COMMERCIAL INVOICE', key: 'commercial_invoice', cn: '商业发票' },
+  { phrase: 'PACKING LIST', key: 'packing_list', cn: '装箱单' },
+  { phrase: 'BOOKING NOTE', key: 'booking_note', cn: '订舱委托书' },
+  { phrase: 'SHIPPING ADVICE', key: 'shipping_advice', cn: '装运通知' },
+  { phrase: 'OF ORIGIN', key: 'certificate_origin', cn: '原产地证' },
+  { phrase: 'INSURANCE CERTIFICATE', key: 'insurance_certificate', cn: '保险凭证' },
+  { phrase: 'INSPECTION CERTIFICATE', key: 'inspection_certificate', cn: '检验证书' },
+  { phrase: 'FUMIGATION CERTIFICATE', key: 'fumigation_certificate', cn: '熏蒸证书' },
+  { phrase: 'BILL OF EXCHANGE', key: 'bill_of_exchange', cn: '汇票' },
+  { phrase: 'BENEFICIARY', key: 'beneficiary_certificate', cn: '受益人证明' },
+  { phrase: 'SALES CONTRACT', key: 'sales_contract', cn: '销售合同' },
+  { phrase: 'QUOTATION', key: 'quotation', cn: '报价单' },
 ];
+
+/** OCR 容错归一：大写；把易混淆的字符归一（0->O、1/l/|->I、5->S、8->B、6->G）；只留字母。 */
+function normalizeForTitle(text: string): string {
+  return text
+    .toUpperCase()
+    .replace(/0/g, 'O')
+    .replace(/[1IL|]/g, 'I')
+    .replace(/5/g, 'S')
+    .replace(/8/g, 'B')
+    .replace(/6/g, 'G')
+    .replace(/[^A-Z]/g, '');
+}
+
+const TITLE_NORMS = TITLE_RULES.map((r) => ({ ...r, norm: normalizeForTitle(r.phrase) }));
 
 const CONTINUATION = /Continued|续\s*页/;
 
 function findTitle(text: string) {
-  const upper = text.toUpperCase();
-  for (const r of TITLE_RULES) {
-    if (r.re.test(upper)) return r;
+  const norm = normalizeForTitle(text);
+  for (const r of TITLE_NORMS) {
+    if (norm.includes(r.norm)) return r;
   }
   return null;
 }
@@ -130,8 +149,8 @@ function addDays(dateStr: string, days: number): string {
 }
 
 /**
- * 按页切分单据并解析每张的字段。sellerName 传工作台设置里的公司名，
- * 用来从“卖方 买方”同一行里把买方剥出来；不知道就传 ''，买方留空让人填。
+ * 按页切分单据并解析每张的字段。sellerName 是设置里的公司名，只在它是真实公司名
+ * 且确实出现在行里时才用来剥离卖方；买方不依赖它（见买方提取逻辑）。
  */
 export function parseOcrDocs(pages: OcrPage[], sellerName: string): OcrDoc[] {
   // 切分：含标题且不是续页的页，开一张新单证；续页并入当前单证。
@@ -156,30 +175,63 @@ export function parseOcrDocs(pages: OcrPage[], sellerName: string): OcrDoc[] {
     // 有效期在表头另一行（"Validity … 30 days" 中间隔着编号和日期），放宽到 120 字内。
     const validityMatch = /Validity[\s\S]{0,120}?(\d+)\s*days/i.exec(text);
 
-    // 买方：先找“卖方 买方”同在一行的那行，去掉卖方剩下的就是买方；
-    // 再找含 Buy 标签的行，下一行同样处理。卖方名从设置里来，不知道就留空让人填。
+    // 买方：不再依赖设置里的卖方名——设置里还是占位符时，旧逻辑永远认不出买方，
+    // 确认导入会把认出的单证全跳过。找含买方标签的行（BUYER / 买方 / Sender+To），
+    // 先取标签后的余文；没有就往下几行找公司名。卖方买方并列在一行时，把卖方剥掉：
+    // 卖方名只用设置里真实的公司名（占位符不用）；否则按公司后缀（Ltd./GmbH 等）切分两栏。
     // 余下文字必须是纯公司名（字母空格，无数字），否则是编号/地址行，不能当买方。
     const looksCompany = (s: string) =>
       s.length >= 4 && /^[A-Za-z][A-Za-z .,&'\-]*$/.test(s) && !/^(China|Germany|USA|UK|Shenzhen|Hamburg)\b/.test(s);
-    let buyerName = '';
-    const stripSeller = (line: string) => {
-      if (!sellerName) return '';
-      const idx = line.indexOf(sellerName);
-      if (idx < 0) return '';
-      return line.slice(idx + sellerName.length).replace(/^[^A-Za-z0-9]+/, '').trim();
+    // 标签词本身不能当公司名（如 "CONSIGNEE"、误读的 "Buye"）。
+    // 只判单字余文：以 buy/sell 开头的单字都是标签残片，不是公司名。
+    const isLabelWord = (s: string) => {
+      const t = s.trim();
+      if (!/^[A-Za-z]+$/.test(t)) return false;
+      return /^(consignee|buyer|seller|sender|to|from|bill|ship|notify|applicant|buy\w*|sell\w*)$/i.test(t);
     };
-    for (const line of lines) {
-      const rest = stripSeller(line);
-      if (rest && looksCompany(rest)) { buyerName = rest; break; }
-    }
-    if (!buyerName) {
-      for (let i = 0; i < lines.length; i++) {
-        if (/buy/i.test(lines[i])) {
-          const after = lines[i].replace(/.*buy/i, '').trim();
-          const nameLine = after || lines[i + 1] || '';
-          const rest = stripSeller(nameLine);
-          if (rest && looksCompany(rest)) { buyerName = rest; break; }
+    // 设置里的卖方名只有真实公司名才可用：占位符（Your Company / Your Name）不算。
+    const isRealSellerName = (name: string) => {
+      const n = (name || '').trim();
+      return n.length >= 4 && !/your\s+(company|name)/i.test(n);
+    };
+    // 两栏并列的公司名行里切出买方：先用设置里的真实卖方名剥离，否则按公司后缀切分。
+    const splitTwoColumnName = (line: string): string => {
+      if (isRealSellerName(sellerName)) {
+        const idx = line.indexOf(sellerName);
+        if (idx >= 0) {
+          const rest = line.slice(idx + sellerName.length).replace(/^[^A-Za-z]+/, '').trim();
+          if (rest) return rest;
         }
+      }
+      // 后缀本身也可能被 OCR 误读（Ltd. -> Lid. / Ltdo），用容错写法；不区分大小写。
+      const m = /\b(?:L[t1il]do?\.?|Inc\.?|LLC|GmbH|Co\.?|Corp\.?|S\.A\.?|B\.V\.?|Pte\.?|Ltda\.?)\s+(?=[A-Z])/i.exec(line);
+      if (m) return line.slice(m.index + m[0].length).trim();
+      return line.trim();
+    };
+    // 标签行：含 BUYER/买方 且带卖方侧标记（防正文 "buyer's cost" 误触），或 Sender+To 行。
+    const isBuyerLabelLine = (line: string) =>
+      (((/buy/i.test(line) || /买\s*方/.test(line)) &&
+        (/seller/i.test(line) || /卖\s*方/.test(line) || /sender/i.test(line))) ||
+      (/sender/i.test(line) && /\bto\b/i.test(line)));
+    // 标签后的余文（如 "Buyer: Example Import GmbH" 里标签后面的部分）。
+    const afterBuyerLabel = (line: string): string => {
+      const m = /\bBUYER\b/i.exec(line) || /买\s*方/.exec(line);
+      if (m) return line.slice(m.index + m[0].length).replace(/^[^A-Za-z]+/, '').trim();
+      if (/sender/i.test(line)) {
+        const t = /\bTO\b/i.exec(line);
+        if (t) return line.slice(t.index + t[0].length).replace(/^[^A-Za-z]+/, '').trim();
+      }
+      return '';
+    };
+    let buyerName = '';
+    for (let i = 0; i < lines.length && !buyerName; i++) {
+      if (!isBuyerLabelLine(lines[i])) continue;
+      const after = afterBuyerLabel(lines[i]);
+      if (after && looksCompany(after) && !isLabelWord(after)) { buyerName = after; break; }
+      // 往下几行找公司名（中间可能隔着一行英文标签行），跳过标签词和地址行。
+      for (let j = i + 1; j < Math.min(lines.length, i + 5); j++) {
+        const cand = splitTwoColumnName(lines[j]);
+        if (cand && looksCompany(cand) && !isLabelWord(cand)) { buyerName = cand; break; }
       }
     }
 

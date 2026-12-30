@@ -89,17 +89,20 @@ export default function Quotes() {
     if (!picked.length) { setImportMsg('请先勾选要导入的单证。'); return; }
     let added = 0;
     let skipped = 0;
+    // 本轮新建的客户也要进本地列表，后面的单证复用同一个客户，不重复建。
+    const knownClients = [...clients];
     for (const d of picked) {
       if (!d.docNo || !d.buyerName) { skipped++; continue; }
       const dup = quotes.find((q) =>
         Object.entries(q.docData || {}).some(([k, v]) => v?.docNo === d.docNo && k === d.docKey));
       if (dup) { skipped++; continue; }
-      let client = clients.find((c) => c.name === d.buyerName);
+      let client = knownClients.find((c) => c.name === d.buyerName);
       if (!client) {
         client = await post<Client>('/clients', {
           name: d.buyerName, source: 'tradedesk', grade: 'C', stage: 'potential',
           notes: '从外贸文书台 PDF 识别导入时自动登记',
         });
+        knownClients.push(client);
       }
       // PDF 只认出了合计，货物明细不可靠：记一条合计行，金额就进记录了。
       await post<Quote>('/quotes', {
