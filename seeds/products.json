@@ -1,0 +1,26 @@
+[
+  {
+    "category": "英超",
+    "createdAt": "2026-12-28T14:38:00.000Z",
+    "currency": "USD",
+    "id": "pd-seed-001",
+    "moq": 0,
+    "name": "2026/27 Liverpool Home Replica Football Jersey",
+    "notes": "示例产品：价格待确认，点编辑填上你的批发价",
+    "spec": "2026/27 利物浦主场 · 球迷版 Fan Version",
+    "unit": "sets",
+    "unitPrice": 0
+  },
+  {
+    "category": "西甲",
+    "createdAt": "2026-12-28T14:38:00.000Z",
+    "currency": "USD",
+    "id": "pd-seed-002",
+    "moq": 0,
+    "name": "2026/27 Real Madrid Away Replica Football Jersey",
+    "notes": "示例产品：价格待确认，点编辑填上你的批发价",
+    "spec": "2026/27 皇马客场 · 球员版 Player Version",
+    "unit": "sets",
+    "unitPrice": 0
+  }
+]

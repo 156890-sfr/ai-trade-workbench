@@ -3,10 +3,81 @@
     "id": "QT-20261028-01",
     "clientId": "cl-demo-001",
     "items": [
-      { "name": "Product A", "spec": "Standard spec", "qty": 1000, "unit": "pcs", "unitPrice": 12.5, "currency": "USD" }
+      {
+        "name": "Product A",
+        "spec": "Standard spec",
+        "qty": 1000,
+        "unit": "pcs",
+        "unitPrice": 12.5,
+        "currency": "USD"
+      }
     ],
     "validUntil": "2026-11-28",
     "status": "sent",
     "note": "示例报价：含出口木托包装"
+  },
+  {
+    "id": "QT-20261228-02",
+    "clientId": "cl-my6wjhv70002",
+    "items": [
+      {
+        "name": "2026/27 Liverpool Home Replica Football Jersey, Fan Version",
+        "spec": "Fan version, sizes S-4XL, full kit",
+        "qty": 500,
+        "unit": "sets",
+        "unitPrice": 0,
+        "currency": "USD"
+      }
+    ],
+    "validUntil": "2027-01-11",
+    "status": "confirmed",
+    "note": "【测试】价格待小米确认，单价填 0 占位，不是实价",
+    "createdAt": "2026-12-28T06:34:23.941Z",
+    "doc": {
+      "tradeTerm": "CIF",
+      "termPlace": "Los Angeles",
+      "payment": "30% TT in advance, 70% before shipment",
+      "leadTime": "15 days after deposit",
+      "portLoading": "Shanghai",
+      "portDestination": "Los Angeles",
+      "terms": "价格有效期30天。",
+      "hsCode": "6109.10",
+      "sellerAddress": "Guangzhou, China",
+      "sellerPhone": "+86 13800000000",
+      "sellerEmail": "sales@example.com",
+      "buyerAddress": "Los Angeles, USA",
+      "buyerTax": "US123456",
+      "remarks": "测试单证",
+      "bankName": "Bank of China",
+      "bankAddress": "Guangzhou",
+      "bankAccount": "123456789",
+      "bankSwift": "BKCHCNBJ"
+    },
+    "docData": {
+      "packing_list": {
+        "totalPackages": "10",
+        "shippingMarks": "N/M",
+        "packingMethod": "纸箱"
+      }
+    },
+    "sentAt": null
+  },
+  {
+    "id": "QT-20261228-03",
+    "clientId": "cl-my6wonx40005",
+    "items": [
+      {
+        "name": "2026/27 Real Madrid Away Replica Football Jersey, Player Version",
+        "spec": "Player version, sizes S-4XL, full kit",
+        "qty": 300,
+        "unit": "sets",
+        "unitPrice": 0,
+        "currency": "USD"
+      }
+    ],
+    "validUntil": "2027-01-11",
+    "status": "confirmed",
+    "note": "【测试2】价格待小米确认，单价填 0 占位，不是实价",
+    "createdAt": "2026-12-28T06:38:25.057Z"
   }
 ]

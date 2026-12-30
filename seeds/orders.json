@@ -17,5 +17,43 @@
       "received": null
     },
     "status": "in_production"
+  },
+  {
+    "id": "PO-20261228-02",
+    "clientId": "cl-my6wjhv70002",
+    "quoteId": "QT-20261228-02",
+    "amount": 0,
+    "currency": "USD",
+    "depositPct": 30,
+    "stages": {
+      "pi": "2026-12-28",
+      "deposit": "2026-12-28",
+      "production": null,
+      "inspection": null,
+      "shipment": null,
+      "balance": null,
+      "bl": null,
+      "received": null
+    },
+    "status": "in_production"
+  },
+  {
+    "id": "PO-20261228-03",
+    "clientId": "cl-my6wonx40005",
+    "quoteId": "QT-20261228-03",
+    "amount": 0,
+    "currency": "USD",
+    "depositPct": 30,
+    "stages": {
+      "pi": "2026-12-28",
+      "deposit": "2026-12-28",
+      "production": null,
+      "inspection": null,
+      "shipment": null,
+      "balance": null,
+      "bl": null,
+      "received": null
+    },
+    "status": "in_production"
   }
 ]

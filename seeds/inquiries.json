@@ -16,5 +16,41 @@
     "grade": "B",
     "clientId": null,
     "taskId": null
+  },
+  {
+    "id": "INQ-local-my6wjhut0001",
+    "receivedAt": "2026-12-28T06:34:23.909Z",
+    "name": "John Miller",
+    "email": "john@miller-sports.example.com",
+    "company": "【测试】Miller Sports Goods LLC",
+    "country": "United States",
+    "phone": "+1 555 010 0002",
+    "product": "2026/27 Liverpool Home Replica Football Jersey, Fan Version",
+    "message": "Need 500 sets, sizes S-4XL, CIF Los Angeles. Please quote best price and lead time.",
+    "source": "manual",
+    "sourceDetail": "",
+    "pageUrl": "",
+    "status": "graded",
+    "grade": "B",
+    "clientId": "cl-my6wjhv70002",
+    "taskId": "t-my6wjhv70003"
+  },
+  {
+    "id": "INQ-local-my6wonwx0004",
+    "receivedAt": "2026-12-28T06:38:25.041Z",
+    "name": "Sarah Chen",
+    "email": "sarah@london-kits.example.com",
+    "company": "【测试2】London Kits Ltd",
+    "country": "United Kingdom",
+    "phone": "+44 20 7946 0002",
+    "product": "2026/27 Real Madrid Away Replica Football Jersey, Player Version",
+    "message": "Need 300 sets, sizes S-4XL, CIF London. Please quote best price and lead time.",
+    "source": "manual",
+    "sourceDetail": "",
+    "pageUrl": "",
+    "status": "graded",
+    "grade": "A",
+    "clientId": "cl-my6wonx40005",
+    "taskId": "t-my6wonx40006"
   }
 ]

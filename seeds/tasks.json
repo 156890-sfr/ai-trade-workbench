@@ -16,5 +16,41 @@
     "execState": "scheduled",
     "done": false,
     "createdAt": "2026-10-30T10:00:00.000Z"
+  },
+  {
+    "id": "t-my6wjhv70003",
+    "title": "48h 内回复 【测试】Miller Sports Goods LLC（询盘 INQ-local-my6wjhut0001）",
+    "clientId": "cl-my6wjhv70002",
+    "due": "2026-12-30",
+    "execState": "pending",
+    "done": false,
+    "createdAt": "2026-12-28T06:34:23.923Z"
+  },
+  {
+    "id": "fu-cl-my6wjhv70002",
+    "title": "跟进 【测试】Miller Sports Goods LLC（B 级 · 2027-01-11 到期）",
+    "clientId": "cl-my6wjhv70002",
+    "due": "2027-01-11",
+    "execState": "pending",
+    "done": false,
+    "createdAt": "2026-12-28T06:34:23.937Z"
+  },
+  {
+    "id": "t-my6wonx40006",
+    "title": "48h 内回复 【测试2】London Kits Ltd（询盘 INQ-local-my6wonwx0004）",
+    "clientId": "cl-my6wonx40005",
+    "due": "2026-12-30",
+    "execState": "pending",
+    "done": false,
+    "createdAt": "2026-12-28T06:38:25.048Z"
+  },
+  {
+    "id": "fu-cl-my6wonx40005",
+    "title": "跟进 【测试2】London Kits Ltd（A 级 · 2027-01-04 到期）",
+    "clientId": "cl-my6wonx40005",
+    "due": "2027-01-04",
+    "execState": "pending",
+    "done": false,
+    "createdAt": "2026-12-28T06:38:25.053Z"
   }
 ]

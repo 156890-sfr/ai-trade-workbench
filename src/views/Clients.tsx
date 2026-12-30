@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { get, post, del } from '../api';
 import type { Client, Stage } from '../types';
@@ -13,11 +13,30 @@ export default function Clients() {
   const [q, setQ] = useState('');
   const [showNew, setShowNew] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  /** 取数状态：以前 reload() 失败是静默的——一次网络抖动（如转发 502）就会让页面永远停在
+   * “客户台账（0）暂无客户”，而仪表盘/CRM 是另外两次取数、成功了，所以看着像数据丢了。
+   * 现在：加载中显示“加载中…”，失败显示报错 + 自动重试一次 + 手动重试按钮。 */
+  const [loading, setLoading] = useState(true);
+  const [loadErr, setLoadErr] = useState('');
+  const retryTimer = useRef<number | null>(null);
 
   async function reload() {
-    setClients(await get<Client[]>('/clients'));
+    setLoadErr('');
+    try {
+      setClients(await get<Client[]>('/clients'));
+    } catch (e) {
+      setLoadErr(e instanceof Error ? e.message : '加载失败');
+      if (retryTimer.current == null) {
+        retryTimer.current = window.setTimeout(() => { retryTimer.current = null; reload(); }, 1500);
+      }
+    } finally {
+      setLoading(false);
+    }
   }
-  useEffect(() => { reload(); }, []);
+  useEffect(() => {
+    reload();
+    return () => { if (retryTimer.current != null) window.clearTimeout(retryTimer.current); };
+  }, []);
 
   const filtered = clients
     .filter(
@@ -40,7 +59,7 @@ export default function Clients() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">客户台账（{clients.length}）</h1>
+        <h1 className="page-title">客户台账（{loading ? '…' : clients.length}）</h1>
         <div className="flex gap-2">
           <button className="btn-outline btn-sm" onClick={() => setShowImport(!showImport)}>导入 CSV</button>
           <button
@@ -81,11 +100,18 @@ export default function Clients() {
       {showNew && <NewClientForm onDone={() => { setShowNew(false); reload(); }} />}
       {showImport && <ImportCsvForm onDone={() => { setShowImport(false); reload(); }} />}
 
+      {loadErr && (
+        <div className="card mt-4 border-red-200 bg-red-50 px-3 py-3 text-sm text-red-700">
+          客户列表没加载出来（{loadErr}），不是没有客户。
+          <button className="btn-outline btn-sm ml-2" onClick={() => { setLoading(true); reload(); }}>重新加载</button>
+        </div>
+      )}
+
       {/* 客户卡片：一个客户一张卡，信息分行标清楚，不再挤在十列表格里 */}
       <div className="mt-4 space-y-3">
         {filtered.map((c) => <ClientCard key={c.id} c={c} reload={reload} />)}
         {filtered.length === 0 && (
-          <div className="card px-3 py-10 text-center text-sm text-muted">暂无客户</div>
+          <div className="card px-3 py-10 text-center text-sm text-muted">{loading ? '加载中…' : '暂无客户'}</div>
         )}
       </div>
       <p className="mt-3 text-xs text-muted">

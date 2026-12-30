@@ -1,0 +1,29 @@
+[
+  {
+    "createdAt": "2026-12-28T06:34:23.941Z",
+    "format": "视频",
+    "id": "ct-1",
+    "notes": "",
+    "platform": "TikTok",
+    "status": "ready",
+    "title": "利物浦 15 秒 B2B 视频"
+  },
+  {
+    "createdAt": "2026-12-28T06:38:25.057Z",
+    "format": "视频",
+    "id": "ct-2",
+    "notes": "",
+    "platform": "Instagram",
+    "status": "shooting",
+    "title": "皇马视频"
+  },
+  {
+    "createdAt": "2026-12-28T06:38:25.057Z",
+    "format": "图文",
+    "id": "ct-3",
+    "notes": "",
+    "platform": "",
+    "status": "ready",
+    "title": "复古球衣展览图文"
+  }
+]

@@ -15,6 +15,10 @@ interface InboxMsg {
   status: string;
 }
 
+/** Harbor 接通状态存在 localStorage 里：切页面/刷新后，加载时自动 ping 一下收件箱接口验证并恢复，
+ * 不用每次都点「连接 Muse」；ping 不通就清掉标记、回落到未接通。 */
+const HARBOR_CONN_KEY = 'harbor-connected';
+
 const QUICK = [
   '今天有哪些待办？',
   '有哪些询盘还没分级？',
@@ -77,12 +81,31 @@ export default function Agent() {
     setHarborConn({ state: 'connecting', detail: '正在连 Harbor 收件箱…' });
     try {
       await get<{ messages: InboxMsg[] }>('/agent/inbox');
+      localStorage.setItem(HARBOR_CONN_KEY, '1');
       setHarborConn({ state: 'ok', detail: '已接通 Muse（Harbor），直接说话就行：消息存进收件箱，Harbor 来读、来干活、来回。' });
       await loadInbox();
     } catch {
+      localStorage.removeItem(HARBOR_CONN_KEY);
       setHarborConn({ state: 'fail', detail: '没连上：工作台接口没响应，稍等一下再点一次。' });
     }
   }
+
+  /* 上次已接通：页面加载时自动 ping 收件箱验证并恢复接通状态，不用再点连接。 */
+  useEffect(() => {
+    if (localStorage.getItem(HARBOR_CONN_KEY) !== '1') return;
+    let alive = true;
+    setHarborConn({ state: 'connecting', detail: '正在恢复与 Harbor 的连接…' });
+    get<{ messages: InboxMsg[] }>('/agent/inbox')
+      .then(() => {
+        if (alive) setHarborConn({ state: 'ok', detail: '已接通 Muse（Harbor），直接说话就行：消息存进收件箱，Harbor 来读、来干活、来回。' });
+      })
+      .catch(() => {
+        if (!alive) return;
+        localStorage.removeItem(HARBOR_CONN_KEY);
+        setHarborConn({ state: 'fail', detail: '上次的连接断了：工作台接口没响应，点「连接 Muse」重新接一次。' });
+      });
+    return () => { alive = false; };
+  }, []);
 
   /** 一键连接：测网关 → 让 Agent 报出它能用的工作台工具 → 工具对上才算接进来。 */
   async function connect() {

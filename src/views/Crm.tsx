@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { get } from '../api';
 import type { Client, Grade, Stage } from '../types';
@@ -17,11 +17,29 @@ export default function Crm() {
   const [stage, setStage] = useState<Stage | 'all'>('all');
   const [source, setSource] = useState('all');
   const [onlyOverdue, setOnlyOverdue] = useState(false);
+  /** 跟客户台账页同一个坑：以前取数失败是静默的，一次网络抖动页面就一直显示 0 条。
+   * 现在：加载中显示“加载中…”，失败显示报错 + 自动重试一次 + 手动重试按钮。 */
+  const [loading, setLoading] = useState(true);
+  const [loadErr, setLoadErr] = useState('');
+  const retryTimer = useRef<number | null>(null);
 
   async function reload() {
-    setClients(await get<Client[]>('/clients'));
+    setLoadErr('');
+    try {
+      setClients(await get<Client[]>('/clients'));
+    } catch (e) {
+      setLoadErr(e instanceof Error ? e.message : '加载失败');
+      if (retryTimer.current == null) {
+        retryTimer.current = window.setTimeout(() => { retryTimer.current = null; reload(); }, 1500);
+      }
+    } finally {
+      setLoading(false);
+    }
   }
-  useEffect(() => { reload(); }, []);
+  useEffect(() => {
+    reload();
+    return () => { if (retryTimer.current != null) window.clearTimeout(retryTimer.current); };
+  }, []);
 
   const overdueCount = clients.filter((c) => overdueDaysOf(c) > 0).length;
   const dueThisWeek = clients.filter((c) => {
@@ -54,7 +72,7 @@ export default function Crm() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">CRM 客户表（{clients.length}）</h1>
+        <h1 className="page-title">CRM 客户表（{loading ? '…' : clients.length}）</h1>
         <button
           className="btn-outline btn-sm"
           onClick={() =>
@@ -68,6 +86,13 @@ export default function Crm() {
       </div>
 
       <p className="mt-1 text-xs text-muted">跟「客户」台账是同一批客户，改一边另一边同步变。这张表是一行一个客户，方便筛、排、导；以后想加列（比如成交金额、最近一次报价）或改筛选项，直接说。</p>
+
+      {loadErr && (
+        <div className="card mt-4 border-red-200 bg-red-50 px-3 py-3 text-sm text-red-700">
+          客户列表没加载出来（{loadErr}），不是没有客户。
+          <button className="btn-outline btn-sm ml-2" onClick={() => { setLoading(true); reload(); }}>重新加载</button>
+        </div>
+      )}
 
       {/* 统计 */}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -155,7 +180,7 @@ export default function Crm() {
               );
             })}
             {filtered.length === 0 && (
-              <tr><td colSpan={14} className="px-3 py-6 text-center text-sm text-muted">没有符合条件的客户。</td></tr>
+              <tr><td colSpan={14} className="px-3 py-6 text-center text-sm text-muted">{loading ? '加载中…' : '没有符合条件的客户。'}</td></tr>
             )}
           </tbody>
         </table>

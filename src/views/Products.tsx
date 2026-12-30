@@ -5,9 +5,6 @@ import { get, post, put, del } from '../api';
 import type { Product } from '../types';
 import { parseProductsFromText, parseCsv, type ParsedProduct } from '../productImport';
 
-/** GitHub 上他的球衣目录（AI 优化过的 861 张成品图，388 款相册）：一键拉取导入。 */
-const GITHUB_CATALOG_URL = 'https://raw.githubusercontent.com/156890-sfr/jersey-seo-catalog/main/data/catalog.json';
-
 /** 产品目录：用户自己的产品库（品名/规格/分类/单位/批发价/起订量）。
  * 报价时直接拿：点「生成报价」跳到单证新建，货物行已带上该产品；也可在新建报价里从目录选。
  * 单价 0 表示待定——价格以用户填的为准，绝不编造。 */
@@ -24,7 +21,7 @@ export default function Products() {
   const [importFormat, setImportFormat] = useState('');
   const [pending, setPending] = useState<ParsedProduct[] | null>(null);
   const [pendingChecked, setPendingChecked] = useState<Record<number, boolean>>({});
-  const [githubUrl, setGithubUrl] = useState(GITHUB_CATALOG_URL);
+  const [githubUrl, setGithubUrl] = useState('');
   const [pasteText, setPasteText] = useState('');
   const [showPaste, setShowPaste] = useState(false);
 
@@ -219,7 +216,7 @@ export default function Products() {
           </div>
           <button className="btn btn-sm" type="button" onClick={importFromGithub}>拉取并识别</button>
         </div>
-        <p className="text-xs text-muted">你 GitHub 上的球衣目录（jersey-seo-catalog，AI 优化过的 388 款）已填在上面，点「拉取并识别」直接导。也可以换成别的 Raw 链接（catalog.json 或 seo-export.csv 都认）。</p>
+        <p className="text-xs text-muted">填公开仓库的 Raw 链接（catalog.json 或 seo-export.csv 都认），点「拉取并识别」。以前预填的球衣目录仓库已删掉，这里不再预填。</p>
         {showPaste && (
           <div>
             <label className="label">粘贴产品内容（CSV、JSON、Markdown 表格都行）</label>

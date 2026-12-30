@@ -87,6 +87,52 @@ export interface Product {
   createdAt: string;
 }
 
+/** 库存：每种产品一条，现货 + 在途分开记。 */
+export interface InventoryItem {
+  id: string;
+  product: string;
+  spec: string;
+  stock: number;
+  inTransit: number;
+  unit: string;
+  notes: string;
+}
+
+/** 供应商：工厂 / 辅料 / 包装商都放这里。 */
+export interface Supplier {
+  id: string;
+  name: string;
+  category: string;
+  contact: string;
+  phone: string;
+  status: 'active' | 'evaluating' | 'paused';
+  notes: string;
+}
+
+/** 订购单：向工厂/供应商下的采购单（CG-…），关联销售订单（PO-…）。 */
+export interface PurchaseOrder {
+  id: string;
+  product: string;
+  qty: number;
+  unit: string;
+  supplier: string;
+  orderId: string | null;
+  status: 'ordered' | 'pending' | 'received';
+  orderDate: string;
+  notes: string;
+}
+
+/** 社媒创作：TikTok / Instagram 等平台的视频、图文内容。 */
+export interface SocialContent {
+  id: string;
+  title: string;
+  platform: string;
+  format: string;
+  status: 'draft' | 'shooting' | 'ready' | 'published';
+  notes: string;
+  createdAt: string;
+}
+
 /** 单证种类：以 2026-12-28 实读外贸文书台下拉菜单为准，共 18 种（之前说的 20 种不对）。 */
 export const DOC_TYPES = [
   { key: 'product_catalogue', name: '产品画册', en: 'PRODUCT CATALOGUE' },

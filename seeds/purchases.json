@@ -1,0 +1,24 @@
+[
+  {
+    "id": "CG-20261228-01",
+    "notes": "【测试】",
+    "orderDate": "2026-12-28",
+    "orderId": "PO-20261228-02",
+    "product": "2026/27 Liverpool Home Replica Football Jersey, Fan Version",
+    "qty": 500,
+    "status": "ordered",
+    "supplier": "",
+    "unit": "sets"
+  },
+  {
+    "id": "CG-20261228-02",
+    "notes": "【测试2】",
+    "orderDate": "2026-12-28",
+    "orderId": "PO-20261228-03",
+    "product": "2026/27 Real Madrid Away Replica Football Jersey, Player Version",
+    "qty": 300,
+    "status": "pending",
+    "supplier": "",
+    "unit": "sets"
+  }
+]

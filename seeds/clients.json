@@ -10,13 +10,28 @@
     "stage": "intent",
     "source": "exhibition",
     "product": "Product A",
-    "tags": ["US", "OEM"],
+    "tags": [
+      "US",
+      "OEM"
+    ],
     "notes": "示例数据：可删除。年度采购约 4 个高柜，对包装有定制要求。",
     "lastFollowUp": "2026-10-28",
     "nextFollowUp": "2026-11-11",
     "timeline": [
-      { "date": "2026-10-20", "content": "展会上交换名片，了解采购需求", "method": "exhibition", "result": "拿到联系方式", "nextStep": "发送目录与首封信" },
-      { "date": "2026-10-28", "content": "发送公司目录 + Product A 规格书", "method": "email", "result": "已读未回", "nextStep": "3 天后跟进" }
+      {
+        "date": "2026-10-20",
+        "content": "展会上交换名片，了解采购需求",
+        "method": "exhibition",
+        "result": "拿到联系方式",
+        "nextStep": "发送目录与首封信"
+      },
+      {
+        "date": "2026-10-28",
+        "content": "发送公司目录 + Product A 规格书",
+        "method": "email",
+        "result": "已读未回",
+        "nextStep": "3 天后跟进"
+      }
     ]
   },
   {
@@ -30,13 +45,92 @@
     "stage": "won",
     "source": "website",
     "product": "Product C",
-    "tags": ["EU", "返单客户"],
+    "tags": [
+      "EU",
+      "返单客户"
+    ],
     "notes": "示例数据：可删除。首单 40HQ 已出货，目标发展返单。",
     "lastFollowUp": "2026-10-30",
     "nextFollowUp": "2026-11-06",
     "timeline": [
-      { "date": "2026-09-15", "content": "独立站询盘进线，索要 Product C 报价", "method": "email", "result": "已报价", "nextStep": "跟进反馈" },
-      { "date": "2026-10-30", "content": "收到 30% 定金，安排生产", "method": "email", "result": "订单 PO-20261030-01 成立", "nextStep": "生产完成后约验货" }
+      {
+        "date": "2026-09-15",
+        "content": "独立站询盘进线，索要 Product C 报价",
+        "method": "email",
+        "result": "已报价",
+        "nextStep": "跟进反馈"
+      },
+      {
+        "date": "2026-10-30",
+        "content": "收到 30% 定金，安排生产",
+        "method": "email",
+        "result": "订单 PO-20261030-01 成立",
+        "nextStep": "生产完成后约验货"
+      }
+    ]
+  },
+  {
+    "id": "cl-my6wjhv70002",
+    "name": "【测试】Miller Sports Goods LLC",
+    "country": "United States",
+    "contact": "John Miller",
+    "email": "john@miller-sports.example.com",
+    "phone": "+1 555 010 0002",
+    "grade": "B",
+    "stage": "potential",
+    "source": "manual",
+    "product": "2026/27 Liverpool Home Replica Football Jersey, Fan Version",
+    "tags": [],
+    "notes": "来自询盘 INQ-local-my6wjhut0001：Need 500 sets, sizes S-4XL, CIF Los Angeles. Please quote best price and lead time.",
+    "lastFollowUp": "2026-12-28",
+    "nextFollowUp": "2027-01-11",
+    "timeline": [
+      {
+        "date": "2026-12-28",
+        "content": "询盘进线（INQ-local-my6wjhut0001）：Need 500 sets, sizes S-4XL, CIF Los Angeles. Please quote best price and lead ti",
+        "method": "email",
+        "result": "已建档",
+        "nextStep": "48h 内首次回复"
+      },
+      {
+        "date": "2026-12-28",
+        "content": "已回首次邮件，附产品目录与尺码表，价格待确认",
+        "method": "email",
+        "result": "awaiting reply",
+        "nextStep": "等客户回尺码分布再报实价"
+      }
+    ]
+  },
+  {
+    "id": "cl-my6wonx40005",
+    "name": "【测试2】London Kits Ltd",
+    "country": "United Kingdom",
+    "contact": "Sarah Chen",
+    "email": "sarah@london-kits.example.com",
+    "phone": "+44 20 7946 0002",
+    "grade": "A",
+    "stage": "potential",
+    "source": "manual",
+    "product": "2026/27 Real Madrid Away Replica Football Jersey, Player Version",
+    "tags": [],
+    "notes": "来自询盘 INQ-local-my6wonwx0004：Need 300 sets, sizes S-4XL, CIF London. Please quote best price and lead time.",
+    "lastFollowUp": "2026-12-28",
+    "nextFollowUp": "2027-01-04",
+    "timeline": [
+      {
+        "date": "2026-12-28",
+        "content": "询盘进线（INQ-local-my6wonwx0004）：Need 300 sets, sizes S-4XL, CIF London. Please quote best price and lead time.",
+        "method": "email",
+        "result": "已建档",
+        "nextStep": "48h 内首次回复"
+      },
+      {
+        "date": "2026-12-28",
+        "content": "已回首次邮件，附目录与尺码表，价格待确认",
+        "method": "email",
+        "result": "awaiting reply",
+        "nextStep": "等客户确认尺码分布"
+      }
     ]
   }
 ]

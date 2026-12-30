@@ -1,0 +1,29 @@
+[
+  {
+    "id": "inv-1",
+    "inTransit": 500,
+    "notes": "",
+    "product": "2026/27 Liverpool Home Replica Football Jersey",
+    "spec": "Fan Version",
+    "stock": 120,
+    "unit": "sets"
+  },
+  {
+    "id": "inv-2",
+    "inTransit": 300,
+    "notes": "",
+    "product": "2026/27 Real Madrid Away Replica Football Jersey",
+    "spec": "Player Version",
+    "stock": 80,
+    "unit": "sets"
+  },
+  {
+    "id": "inv-3",
+    "inTransit": 0,
+    "notes": "示例数据",
+    "product": "Product A",
+    "spec": "Standard spec",
+    "stock": 500,
+    "unit": "pcs"
+  }
+]
