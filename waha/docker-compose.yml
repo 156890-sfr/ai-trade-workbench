@@ -1,0 +1,19 @@
+# WAHA：把你的 WhatsApp 接到工作台（自动登记客户）
+# 用法：先装 Docker Desktop，Windows 上双击 start-waha.bat；面板 http://localhost:3000
+services:
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: waha
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      WHATSAPP_API_KEY: "bcda0e21655e75ebc15a5817440687c5"
+      WAHA_API_KEY: "bcda0e21655e75ebc15a5817440687c5"
+      WHATSAPP_HOOK_URL: "http://host.docker.internal:5189/api/whatsapp/webhook?secret=7c3453435df598181d1475bcee7dd773"
+      WHATSAPP_HOOK_EVENTS: "message"
+      WHATSAPP_START_SESSION: "default"
+    volumes:
+      - waha-sessions:/app/.sessions
+volumes:
+  waha-sessions:
