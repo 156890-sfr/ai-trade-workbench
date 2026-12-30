@@ -12,7 +12,12 @@ import QuoteDetail from './views/QuoteDetail';
 import Products from './views/Products';
 import Orders from './views/Orders';
 import OrderDetail from './views/OrderDetail';
+import Inventory from './views/Inventory';
+import Suppliers from './views/Suppliers';
+import Purchases from './views/Purchases';
 import Tasks from './views/Tasks';
+import Content from './views/Content';
+import Sales from './views/Sales';
 import Prompts from './views/Prompts';
 import Agent from './views/Agent';
 import Settings from './views/Settings';
@@ -26,7 +31,12 @@ const NAV = [
   { to: '/quotes', label: '📄 单证' },
   { to: '/products', label: '🛍️ 产品目录' },
   { to: '/orders', label: '📦 订单' },
+  { to: '/inventory', label: '🗄️ 库存' },
+  { to: '/suppliers', label: '🏭 供应商' },
+  { to: '/purchases', label: '🧾 订购单' },
   { to: '/tasks', label: '✅ 任务' },
+  { to: '/content', label: '🎬 社媒创作' },
+  { to: '/sales', label: '📈 销售数据' },
   { to: '/prompts', label: '🤖 AI 提示词' },
   { to: '/agent', label: '🤖 AI 助手' },
   { to: '/settings', label: '⚙️ 设置' },
@@ -177,7 +187,12 @@ export default function App() {
         <Route path="products" element={<Products />} />
         <Route path="orders" element={<Orders />} />
         <Route path="orders/:id" element={<OrderDetail />} />
+        <Route path="inventory" element={<Inventory />} />
+        <Route path="suppliers" element={<Suppliers />} />
+        <Route path="purchases" element={<Purchases />} />
         <Route path="tasks" element={<Tasks />} />
+        <Route path="content" element={<Content />} />
+        <Route path="sales" element={<Sales />} />
         <Route path="prompts" element={<Prompts />} />
         <Route path="agent" element={<Agent />} />
         <Route path="settings" element={<Settings onPasswordChanged={() => setDefaultPassword(false)} />} />

@@ -707,6 +707,128 @@ app.post('/api/products/import', (req, res) => {
   res.json({ ok: true, added, skipped, total: products.length });
 });
 
+/* ---------- 库存 / 供应商 / 订购单 / 社媒创作 ---------- */
+/* 与产品目录同款写法：load/save + newId，数据文件 data/inventory.json 等，首次启动从 seeds/ 生成。 */
+
+app.get('/api/inventory', (req, res) => res.json(load('inventory', [])));
+
+app.post('/api/inventory', (req, res) => {
+  const items = load('inventory', []);
+  const b = req.body || {};
+  const item = {
+    id: newId('inv'),
+    product: b.product || '', spec: b.spec || '',
+    stock: Number(b.stock || 0), inTransit: Number(b.inTransit || 0),
+    unit: b.unit || 'sets', notes: b.notes || '',
+  };
+  items.push(item);
+  save('inventory', items);
+  res.json(item);
+});
+
+app.put('/api/inventory/:id', (req, res) => {
+  const items = load('inventory', []);
+  const it = items.find((x) => x.id === req.params.id);
+  if (!it) return res.status(404).json({ error: '库存记录不存在' });
+  Object.assign(it, req.body, { id: it.id });
+  save('inventory', items);
+  res.json(it);
+});
+
+app.delete('/api/inventory/:id', (req, res) => {
+  save('inventory', load('inventory', []).filter((x) => x.id !== req.params.id));
+  res.json({ ok: true });
+});
+
+app.get('/api/suppliers', (req, res) => res.json(load('suppliers', [])));
+
+app.post('/api/suppliers', (req, res) => {
+  const items = load('suppliers', []);
+  const b = req.body || {};
+  const item = {
+    id: newId('sup'),
+    name: b.name || '', category: b.category || '', contact: b.contact || '',
+    phone: b.phone || '', status: b.status || 'evaluating', notes: b.notes || '',
+  };
+  items.push(item);
+  save('suppliers', items);
+  res.json(item);
+});
+
+app.put('/api/suppliers/:id', (req, res) => {
+  const items = load('suppliers', []);
+  const it = items.find((x) => x.id === req.params.id);
+  if (!it) return res.status(404).json({ error: '供应商不存在' });
+  Object.assign(it, req.body, { id: it.id });
+  save('suppliers', items);
+  res.json(it);
+});
+
+app.delete('/api/suppliers/:id', (req, res) => {
+  save('suppliers', load('suppliers', []).filter((x) => x.id !== req.params.id));
+  res.json({ ok: true });
+});
+
+app.get('/api/purchases', (req, res) => res.json(load('purchases', [])));
+
+app.post('/api/purchases', (req, res) => {
+  const items = load('purchases', []);
+  const b = req.body || {};
+  const item = {
+    id: b.id || newId('CG'),
+    product: b.product || '', qty: Number(b.qty || 0), unit: b.unit || 'sets',
+    supplier: b.supplier || '', orderId: b.orderId || null,
+    status: b.status || 'pending', orderDate: b.orderDate || '', notes: b.notes || '',
+  };
+  items.push(item);
+  save('purchases', items);
+  res.json(item);
+});
+
+app.put('/api/purchases/:id', (req, res) => {
+  const items = load('purchases', []);
+  const it = items.find((x) => x.id === req.params.id);
+  if (!it) return res.status(404).json({ error: '订购单不存在' });
+  Object.assign(it, req.body, { id: it.id });
+  save('purchases', items);
+  res.json(it);
+});
+
+app.delete('/api/purchases/:id', (req, res) => {
+  save('purchases', load('purchases', []).filter((x) => x.id !== req.params.id));
+  res.json({ ok: true });
+});
+
+app.get('/api/content', (req, res) => res.json(load('content', [])));
+
+app.post('/api/content', (req, res) => {
+  const items = load('content', []);
+  const b = req.body || {};
+  const item = {
+    id: newId('ct'),
+    title: b.title || '', platform: b.platform || '', format: b.format || '视频',
+    status: b.status || 'draft', notes: b.notes || '',
+    createdAt: new Date().toISOString(),
+  };
+  items.push(item);
+  save('content', items);
+  res.json(item);
+});
+
+app.put('/api/content/:id', (req, res) => {
+  const items = load('content', []);
+  const it = items.find((x) => x.id === req.params.id);
+  if (!it) return res.status(404).json({ error: '内容不存在' });
+  Object.assign(it, req.body, { id: it.id });
+  save('content', items);
+  res.json(it);
+});
+
+app.delete('/api/content/:id', (req, res) => {
+  save('content', load('content', []).filter((x) => x.id !== req.params.id));
+  res.json({ ok: true });
+});
+
 /* ---------- 询盘 ---------- */
 
 /** 询盘进线自动化（所有入口共用：手动登记、WhatsApp、独立站同步、Gmail）：
@@ -1125,7 +1247,7 @@ function addDaysIso(dateStr, days) {
 /* ---------- 备份 / 恢复 ---------- */
 
 app.get('/api/backup', (req, res) => {
-  const names = ['clients', 'inquiries', 'quotes', 'orders', 'tasks', 'prompts'];
+  const names = ['clients', 'inquiries', 'quotes', 'orders', 'tasks', 'prompts', 'products', 'inventory', 'suppliers', 'purchases', 'content'];
   const data = {};
   for (const n of names) data[n] = load(n, []);
   res.setHeader('Content-Disposition', `attachment; filename="workbench-backup-${today()}.json"`);
