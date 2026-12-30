@@ -1,0 +1,19 @@
+# AI Trade Workbench — 一键部署（Docker Compose）
+# 用法：cp .env.example .env（填好密钥）→ docker compose up -d --build
+# 之后访问 http://服务器IP:5189，密码 admin123（首次登录后去设置页改掉）
+
+services:
+  workbench:
+    build: .
+    image: ai-trade-workbench:latest
+    container_name: ai-trade-workbench
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=5189
+    ports:
+      - "5189:5189"
+    volumes:
+      # 业务数据（客户、询盘、报价、订单、任务）存在宿主机 ./data，更新代码不丢
+      - ./data:/app/data

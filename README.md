@@ -43,6 +43,10 @@ npm run dev        # 打开 http://localhost:5173（API 服务自动同起在 51
 - 首次启动自动生成 `data/` 目录（内置示例数据，可随意删改）；全部业务数据都在本地 JSON 文件，零数据库
 - 生产部署：`npm run build && npm start` → http://localhost:5189（单端口含前端，改 `PORT` 环境变量换端口）
 
+## 🌐 部署上线（一个固定链接，浏览器打开就用）
+
+想用一个固定链接、任何浏览器打开就能登录操作（不用每次本地启动、不用再申请展览页链接），就部署到一台云服务器上：`docs/部署-云服务器.md`。部署文件已在仓库里（`Dockerfile`、`docker-compose.yml`），服务器上四条命令就跑起来；以后代码在 GitHub 上更新，服务器自动拉新代码重新部署，链接不变，永远是最新版。注意：GitHub 仓库本身只能存代码、不能跑程序，所以这个链接必须由一台服务器提供。
+
 ## 🔗 对接独立站（询盘自动同步）
 
 1. 部署好 [AI-Trade-OfficialSite-Admin](https://github.com/kalee777777/AI-Trade-OfficialSite-Admin) 独立站
