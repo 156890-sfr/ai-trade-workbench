@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { get, post, put, del } from '../api';
 import type { Quote, QuoteItem, QuoteDoc, Client, Profile, Product } from '../types';
@@ -41,17 +41,27 @@ export default function Quotes() {
   const [importMsg, setImportMsg] = useState('');
   /** PDF 识别出的待确认单证（每行可改，确认后才入库）。 */
   const [pdfBusy, setPdfBusy] = useState('');
+  /** 取消 PDF 识别：点“取消”后置 true，识别在每步之间检查到就停。 */
+  const pdfCancelRef = useRef(false);
   const [pdfDocs, setPdfDocs] = useState<OcrDoc[] | null>(null);
   const [pdfChecked, setPdfChecked] = useState<Record<number, boolean>>({});
 
   /** 从文书台导出的 PDF 识别进记录：PDF 是图片，靠 OCR 读，认出的先给人核对。 */
   async function importPdf(file: File) {
     setPdfDocs(null);
-    setPdfBusy('正在打开 PDF…');
+    pdfCancelRef.current = false;
+    setPdfBusy('正在加载识别组件…');
     try {
-      const docs = await recognizePdfDocs(file, profile?.company || '', (done, total) => {
-        setPdfBusy(`正在识别第 ${done}/${total} 页…（本地识别，稍等）`);
-      });
+      const docs = await recognizePdfDocs(
+        file,
+        profile?.company || '',
+        (stage, done, total) => {
+          if (stage === 'loading-worker') setPdfBusy('正在加载识别组件…');
+          else if (stage === 'opening-pdf') setPdfBusy('正在打开 PDF…');
+          else setPdfBusy(`正在识别第 ${done}/${total} 页…（本地识别，稍等）`);
+        },
+        () => pdfCancelRef.current,
+      );
       setPdfBusy('');
       if (!docs.length) {
         setImportMsg('这份 PDF 没认出单据信息：请确认是从文书台点的“导出 PDF”，或改用 Excel 导入。');
@@ -62,7 +72,13 @@ export default function Quotes() {
       setImportMsg(`识别出 ${docs.length} 张单证，请在下面核对一遍再确认导入；认不出的格子是空的，确认时补上。`);
     } catch (e) {
       setPdfBusy('');
-      setImportMsg('PDF 识别失败：首次使用需联网加载识别组件，请检查网络后重试；也可以改用 Excel 导入。');
+      // 有些底层失败抛的不是 Error 实例（如 worker 加载失败），也要把原因带出来。
+      const reason = e instanceof Error ? (e.message || String(e)) : String(e ?? '');
+      if (reason === '已取消') {
+        setImportMsg('已取消 PDF 识别。');
+        return;
+      }
+      setImportMsg(`PDF 识别失败：${reason || '未知错误'}；也可以改用 Excel 导入。`);
     }
   }
 
@@ -177,7 +193,12 @@ export default function Quotes() {
         </div>
       </div>
       {importMsg && <p className="mt-3 text-xs text-muted">{importMsg}</p>}
-      {pdfBusy && <p className="mt-3 text-xs text-brand">{pdfBusy}</p>}
+      {pdfBusy && (
+        <p className="mt-3 flex items-center gap-2 text-xs text-brand">
+          <span>{pdfBusy}</span>
+          <button className="btn btn-sm" onClick={() => { pdfCancelRef.current = true; }}>取消</button>
+        </p>
+      )}
       {pdfDocs && (
         <div className="card mt-4 p-4">
           <p className="text-sm font-semibold">PDF 识别结果 · 请核对后确认导入</p>

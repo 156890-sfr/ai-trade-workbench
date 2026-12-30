@@ -4,6 +4,28 @@
 set -e
 cd "$(dirname "$0")/.."
 
+# 补 OCR 语言数据：仓库因体积限制没带 tessdata，缺了就从官方源下载。
+# PDF 识别靠这两个文件，缺了识别会直接报错；下载失败只警告，不拦启动。
+downloaded_tessdata=""
+for lang in eng chi_sim; do
+  f="public/tessdata/${lang}.traineddata.gz"
+  if [ ! -s "$f" ]; then
+    echo "[codespaces] 下载 OCR 语言数据 ${lang}…"
+    mkdir -p public/tessdata
+    if curl -fsSL --retry 1 -o "$f" "https://tessdata.projectnaptha.com/4.0.0/${lang}.traineddata.gz"; then
+      downloaded_tessdata=1
+    else
+      echo "[codespaces] 警告：${lang} 语言数据下载失败，PDF 识别将不可用"
+      rm -f "$f"
+    fi
+  fi
+done
+# 已有构建产物时，刚下载的语言数据也要同步进 dist，否则页面仍拿不到。
+if [ -n "$downloaded_tessdata" ] && [ -d dist ]; then
+  mkdir -p dist/tessdata
+  cp public/tessdata/*.traineddata.gz dist/tessdata/ 2>/dev/null || true
+fi
+
 if [ ! -d dist ]; then
   echo "[codespaces] 首次构建前端…"
   npm run build
