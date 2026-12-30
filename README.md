@@ -6,7 +6,7 @@
 
 面向外贸业务员 / SOHO / 小团队的**轻量 AI 工作台**：客户分层台账、询盘池、报价、订单追踪、任务看板、内置 AI 提示词库——数据全部存在本地 JSON 文件，零数据库、零上云，克隆即用。
 
-配套姊妹项目：**[AI-Trade-OfficialSite-Admin](../AI-Trade-OfficialSite-Admin)**（带 Admin 后台的 SEO 友好外贸独立站模板）——独立站询盘表单收到的客户询单，可一键同步进本工作台的询盘池统一跟进（契约见 `docs/CONTRACT-inquiry-sync.md`）。
+配套姊妹项目：**[AI-Trade-OfficialSite-Admin](https://github.com/kalee777777/AI-Trade-OfficialSite-Admin)**（带 Admin 后台的 SEO 友好外贸独立站模板）——独立站询盘表单收到的客户询单，可一键同步进本工作台的询盘池统一跟进（契约见 `docs/CONTRACT-inquiry-sync.md`）。
 
 ---
 
@@ -45,7 +45,7 @@ npm run dev        # 打开 http://localhost:5173（API 服务自动同起在 51
 
 ## 🔗 对接独立站（询盘自动同步）
 
-1. 部署好 [AI-Trade-OfficialSite-Admin](../AI-Trade-OfficialSite-Admin) 独立站
+1. 部署好 [AI-Trade-OfficialSite-Admin](https://github.com/kalee777777/AI-Trade-OfficialSite-Admin) 独立站
 2. 独立站 Admin「询盘管理 → API Keys」签发一把 Key（明文只显示一次）
 3. 本工作台「设置 → 独立站对接」填站点地址 + Key → **测试连接** → **立即同步**
 4. 之后可打开「每日自动同步」：新询盘自动进询盘池，并生成 48h 内回复待办
