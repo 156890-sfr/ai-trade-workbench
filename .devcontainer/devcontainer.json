@@ -1,0 +1,1 @@
+{"forwardPorts":[5189],"image":"mcr.microsoft.com/devcontainers/javascript-node:20","name":"AI Trade Workbench","portsAttributes":{"5189":{"label":"外贸工作台","onAutoForward":"openBrowser"}},"postCreateCommand":"npm ci","postStartCommand":"bash scripts/codespaces-start.sh"}
