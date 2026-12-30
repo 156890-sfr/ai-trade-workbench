@@ -25,7 +25,7 @@ const PAGE_RECOGNIZE_TIMEOUT_MS = 180_000;
 const TOTAL_TIMEOUT_MS = 12 * 60_000;
 const LANGDATA_CHECK_TIMEOUT_MS = 10_000;
 const WORKER_TERMINATE_TIMEOUT_MS = 10_000;
-const PDF_OPEN_TIMEOUT_MS = 30_000;
+const PDF_OPEN_TIMEOUT_MS = 120_000;
 
 /** 识别进度阶段：加载识别组件 → 打开 PDF → 逐页识别。 */
 export type PdfProgressStage = 'loading-worker' | 'opening-pdf' | 'recognizing';
@@ -134,7 +134,7 @@ export async function recognizePdf(
   const pdf = await withTimeout(
     pdfjsLib.getDocument({ data: buf }).promise,
     PDF_OPEN_TIMEOUT_MS,
-    '打开 PDF 超时（30 秒），请检查文件是否损坏',
+    '打开 PDF 超时（120 秒），请刷新页面后重试一次；如果每次都这样，可能是网络较慢或文件有问题，也可以改用 Excel 导入。',
     () => shouldCancel?.() ?? false,
   );
   throwIfCancelled(shouldCancel);
