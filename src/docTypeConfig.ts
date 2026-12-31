@@ -20,14 +20,49 @@ export const DOC_SUBTITLE: Record<string, string> = {
   shipping_advice: 'Shipping advice for the goods listed below.',
   customs_declaration: '出口货物报关单（草单）',
   fob_sheet: 'FOB 报价核算表',
-  ddp_clearance: 'Delivery duty paid shipment declaration.',
+  ddp_clearance: 'I hereby declare that the goods described above have been shipped in accordance with the contract terms.',
   certificate_origin: 'Declaration of origin of goods.',
   insurance_certificate: 'Cargo insurance particulars.',
-  inspection_certificate: 'Inspection particulars of the goods listed below.',
+  inspection_certificate: 'Inspection particulars for the goods below.',
   fumigation_certificate: 'Fumigation treatment details.',
   bill_of_exchange: 'Pay against this bill of exchange.',
   beneficiary_certificate: 'Beneficiary declaration for this shipment.',
   product_catalogue: 'Product schedule and export particulars.',
+};
+
+/**
+ * 8 种“通用单证”：文书台里这 8 种的填表和预览除大标题、贸易术语默认值
+ * 及下面这句特有文字外完全相同，没有专属栏位或区块（2026-12-31 实读文书台）。
+ * 所以它们共用通用填表 + 通用预览，只在下面几处按文书台区分：
+ * 单据编号栏叫“合同编号”、单据信息里有签约地点、贸易信息里有分批/转运、
+ * 没有条款和唛头、预览不印银行/条款/备注、特有文字放在“运输与付款”框里
+ * （而不是标题下的副标）、预览大标题只写中文名。
+ */
+export const GENERIC_CERT_TYPES = [
+  'ddp_clearance',
+  'certificate_origin',
+  'insurance_certificate',
+  'inspection_certificate',
+  'fumigation_certificate',
+  'bill_of_exchange',
+  'beneficiary_certificate',
+  'product_catalogue',
+];
+
+/** 通用单证在预览“运输与付款”框里的特有文字（文书台原句；DDP 有三句）。 */
+export const DOC_TRANSPORT_NOTE: Record<string, string[]> = {
+  ddp_clearance: [
+    'I hereby declare that the goods described above have been shipped in accordance with the contract terms.',
+    '本公司承诺以上货物按合同要求发出。',
+    '提供 DDP 双清包税到门服务，包税包清关，送货上门，客户无需自行报关。',
+  ],
+  certificate_origin: ['Declaration of origin of goods.'],
+  insurance_certificate: ['Cargo insurance particulars.'],
+  inspection_certificate: ['Inspection particulars for the goods below.'],
+  fumigation_certificate: ['Fumigation treatment details.'],
+  bill_of_exchange: ['Pay against this bill of exchange.'],
+  beneficiary_certificate: ['Beneficiary declaration for this shipment.'],
+  product_catalogue: ['Product schedule and export particulars.'],
 };
 
 /** 单据信息里“单据编号”一栏按类型改叫的名字（没列出的仍叫“单据编号”）。 */
@@ -37,6 +72,14 @@ export const DOC_NO_LABEL: Record<string, string> = {
   sales_contract: '合同编号',
   customs_declaration: '报关单号',
   fob_sheet: 'FOB 报价单号',
+  ddp_clearance: '合同编号',
+  certificate_origin: '合同编号',
+  insurance_certificate: '合同编号',
+  inspection_certificate: '合同编号',
+  fumigation_certificate: '合同编号',
+  bill_of_exchange: '合同编号',
+  beneficiary_certificate: '合同编号',
+  product_catalogue: '合同编号',
 };
 
 /** 报价单备注预填的英文句（即预览副标那句；记录里已有备注时不覆盖）。 */
@@ -137,6 +180,10 @@ export interface DocFormRules {
   showRemarks: boolean;
   /** 条款与备注区里的唛头栏（唛头在专属栏位里的类型不在此重复出现）。 */
   showMarks: boolean;
+  /** 单据信息里有没有签约地点（通用单证有，文书台原样）。 */
+  showSignPlace: boolean;
+  /** 贸易信息里有没有分批 / 转运（通用单证有，文书台原样；销售合同在专属栏位里，不走这里）。 */
+  showSplitShipment: boolean;
   /** 货物明细底部合计行的种类。 */
   summaryKind: 'amount' | 'packing' | 'both' | 'cost';
 }
@@ -160,6 +207,8 @@ const BASE_RULES: DocFormRules = {
   showTerms: true,
   showRemarks: true,
   showMarks: true,
+  showSignPlace: false,
+  showSplitShipment: false,
   summaryKind: 'amount',
 };
 
@@ -189,6 +238,16 @@ export const DOC_FORM_RULES: Record<string, Partial<DocFormRules>> = {
     tradeSection: false, showBank: false, showTerms: false, showRemarks: false, showMarks: false,
     showCurrency: false, showSeal: false, showBuyerTax: false, summaryKind: 'cost',
   },
+  // 通用单证（文书台原样）：没有条款和唛头；单据信息有签约地点；贸易信息有分批/转运；
+  // 合计行金额与装箱都显示。DDP 的签约地点原来在专属栏位里，现统一走这条规则。
+  ddp_clearance: { showTerms: false, showMarks: false, showSignPlace: true, showSplitShipment: true, summaryKind: 'both' },
+  certificate_origin: { showTerms: false, showMarks: false, showSignPlace: true, showSplitShipment: true, summaryKind: 'both' },
+  insurance_certificate: { showTerms: false, showMarks: false, showSignPlace: true, showSplitShipment: true, summaryKind: 'both' },
+  inspection_certificate: { showTerms: false, showMarks: false, showSignPlace: true, showSplitShipment: true, summaryKind: 'both' },
+  fumigation_certificate: { showTerms: false, showMarks: false, showSignPlace: true, showSplitShipment: true, summaryKind: 'both' },
+  bill_of_exchange: { showTerms: false, showMarks: false, showSignPlace: true, showSplitShipment: true, summaryKind: 'both' },
+  beneficiary_certificate: { showTerms: false, showMarks: false, showSignPlace: true, showSplitShipment: true, summaryKind: 'both' },
+  product_catalogue: { showTerms: false, showMarks: false, showSignPlace: true, showSplitShipment: true, summaryKind: 'both' },
 };
 
 export function formRulesFor(docType: string): DocFormRules {

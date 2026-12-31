@@ -6,7 +6,7 @@ import { DOC_TYPE_MAP } from '../types';
 import { EMPTY_DOC, DOC_EXTRA_SECTIONS } from '../docFields';
 import {
   DOC_SUBTITLE, DOC_NO_LABEL, CONTRACT_TERMS_TEMPLATE, QUOTATION_REMARKS_DEFAULT,
-  hasPrice, packingTotals,
+  hasPrice, packingTotals, GENERIC_CERT_TYPES,
 } from '../docTypeConfig';
 import { DOC_LANGS, docLabel, docTitle } from '../docLang';
 import DocFormSections from '../DocFormSections';
@@ -58,7 +58,14 @@ export default function QuoteDetail() {
     setItems([]);
     setValidUntil('');
     setClientsLoaded(false);
-    get<Quote[]>('/quotes').then((qs) => setQuote(qs.find((q) => q.id === id) ?? null));
+    get<Quote[]>('/quotes').then((qs) => {
+      const q = qs.find((x) => x.id === id) ?? null;
+      setQuote(q);
+      // 详情页默认打开这条记录的第一种单证（PDF 导入的单张记录只有一种），
+      // 而不是永远停在报价单上——否则导入的形式发票打不开对应的填表和预览，
+      // 预览就一直是报价单那一张。
+      if (q?.docs?.length) setDocType(q.docs[0]);
+    });
     get<Client[]>('/clients').then((cs) => { setClients(cs); setClientsLoaded(true); });
     get<Profile>('/profile').then(setProfile);
     get<Product[]>('/products').then(setProducts).catch(() => setProducts([]));
@@ -155,11 +162,15 @@ export default function QuoteDetail() {
   const lang = quote.docLang || 'zh';
   const t = (k: string) => docLabel(lang, k);
   const title = docTitle(lang, docType);
-  /** 中文预览的大标题按“报价单 QUOTATION”这种中英并列写；其余语言用原标题。 */
+  /** 中文预览的大标题按“报价单 QUOTATION”这种中英并列写；通用单证（8 种）文书台只写中文名；
+   * 其余语言用原标题。通用单证的特有文字不在标题下，改放在预览“运输与付款”框里。 */
+  const isGenericCert = GENERIC_CERT_TYPES.includes(docType);
   const displayTitle = lang === 'zh'
-    ? `${DOC_TYPE_MAP[docType]?.name ?? '报价单'} ${DOC_TYPE_MAP[docType]?.en ?? ''}`.trim()
+    ? (isGenericCert
+      ? (DOC_TYPE_MAP[docType]?.name ?? '报价单')
+      : `${DOC_TYPE_MAP[docType]?.name ?? '报价单'} ${DOC_TYPE_MAP[docType]?.en ?? ''}`.trim())
     : title;
-  const subtitle = DOC_SUBTITLE[docType] ?? '';
+  const subtitle = isGenericCert ? '' : (DOC_SUBTITLE[docType] ?? '');
   const extraSections = DOC_EXTRA_SECTIONS[docType] ?? [];
 
   /** 预览检查：缺的必填项列出来，全齐才显示“✓ 检查通过”。 */

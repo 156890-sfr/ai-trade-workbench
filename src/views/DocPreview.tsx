@@ -2,7 +2,7 @@ import type { QuoteDoc, QuoteItem } from '../types';
 import { DOC_EXTRA_SECTIONS } from '../docFields';
 import { docLabel } from '../docLang';
 import { amountToChineseUpper, fmtDate } from '../utils';
-import { packingSummary, fobCalc } from '../docTypeConfig';
+import { packingSummary, fobCalc, GENERIC_CERT_TYPES, DOC_TRANSPORT_NOTE } from '../docTypeConfig';
 
 /**
  * 按单证类型区分的正式预览（报价单 / 形式发票仍走 QuotationPreview）。
@@ -53,6 +53,8 @@ export default function DocPreview(p: DocPreviewProps) {
   const packSum = packingSummary(p.doc, p.items);
   const fob = fobCalc(p.items, p.doc);
   const extraSections = DOC_EXTRA_SECTIONS[p.docType] ?? [];
+  /** 通用单证（8 种）：文书台里预览不印银行/条款/备注，特有文字在“运输与付款”框里。 */
+  const isGenericCert = GENERIC_CERT_TYPES.includes(p.docType);
 
   /** 抬头：卖方 | 标题+副标 | 单号+日期（FOB 表单不印 Logo）。 */
   function Header({ showLogo = true }: { showLogo?: boolean }) {
@@ -318,7 +320,7 @@ export default function DocPreview(p: DocPreviewProps) {
     );
   }
 
-  /** 贸易信息小格（运输与付款：只列记录里有的）。 */
+  /** 贸易信息小格（运输与付款：只列记录里有的；通用单证再加文书台那句特有文字）。 */
   function TradeBox() {
     const cells: { label: string; value: string }[] = [
       { label: t('tradeTerm'), value: p.doc.tradeTerm ? `${p.doc.tradeTerm}${p.doc.termPlace ? ` ${p.doc.termPlace}` : ''}` : '' },
@@ -327,18 +329,24 @@ export default function DocPreview(p: DocPreviewProps) {
       { label: t('portLoading'), value: p.doc.portLoading },
       { label: t('portDestination'), value: p.doc.portDestination },
     ].filter((c) => c.value);
-    if (!cells.length) return null;
+    const note = isGenericCert ? (DOC_TRANSPORT_NOTE[p.docType] ?? []) : [];
+    if (!cells.length && !note.length) return null;
     return (
       <div className="qp-box mt-4 border border-neutral-800">
         <p className="border-b border-neutral-800 bg-neutral-100 px-3 py-1.5 text-sm font-bold">{zh ? '运输与付款' : 'Shipment & Payment'}</p>
-        <div className="grid gap-0 sm:grid-cols-2">
-          {cells.map((c) => (
-            <div key={c.label} className="border border-neutral-300 px-3 py-2">
-              <p className="text-xs text-muted">{c.label}</p>
-              <p className="mt-0.5 text-sm font-bold">{c.value}</p>
-            </div>
-          ))}
-        </div>
+        {cells.length > 0 && (
+          <div className="grid gap-0 sm:grid-cols-2">
+            {cells.map((c) => (
+              <div key={c.label} className="border border-neutral-300 px-3 py-2">
+                <p className="text-xs text-muted">{c.label}</p>
+                <p className="mt-0.5 text-sm font-bold">{c.value}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        {note.map((line) => (
+          <p key={line} className="border-t border-neutral-300 px-3 py-2 text-sm">{line}</p>
+        ))}
       </div>
     );
   }
@@ -657,9 +665,13 @@ export default function DocPreview(p: DocPreviewProps) {
             })}
             <GoodsTable cols={['name', 'spec', 'qty', 'unit', 'unitPrice', 'amount']} totalValue={p.total} totalCurrency={p.currency} />
             {p.doc.hsCode && <p className="mt-4 text-sm"><span className="text-muted">{t('hsCode')}：</span>{p.doc.hsCode}</p>}
-            <TermsBox />
-            <RemarksBox />
-            {(p.doc.bankName || p.doc.bankAccount || p.doc.bankSwift) && <BankBox />}
+            {!isGenericCert && (
+              <>
+                <TermsBox />
+                <RemarksBox />
+                {(p.doc.bankName || p.doc.bankAccount || p.doc.bankSwift) && <BankBox />}
+              </>
+            )}
             <AuthBlock />
           </>
         );

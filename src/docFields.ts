@@ -259,10 +259,4 @@ export const DOC_EXTRA_SECTIONS: Record<string, DocSectionDef[]> = {
       ],
     },
   ],
-  ddp_clearance: [
-    {
-      title: '合同信息',
-      fields: [{ label: '签约地点', key: 'signPlace' }],
-    },
-  ],
 };

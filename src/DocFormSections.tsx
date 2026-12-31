@@ -143,6 +143,7 @@ export default function DocFormSections({
             </div>
           )}
           {rules.showOrigin && field('原产地', 'origin', '如 China')}
+          {rules.showSignPlace && field('签约地点', 'signPlace', '如 Shenzhen')}
           {rules.showPoNo && field('客户 PO 号', 'poNo', '', true)}
         </div>
       </div>
@@ -206,6 +207,7 @@ export default function DocFormSections({
             {rules.showMoq && field('起订量', 'moq', '如 500 pcs per model')}
             {rules.showPorts && field('装运港', 'portLoading', '如 Shanghai')}
             {rules.showPorts && field('目的港', 'portDestination', '如 Los Angeles')}
+            {rules.showSplitShipment && field('分批 / 转运', 'splitShipment', '如 Partial shipment allowed; transshipment not allowed', true)}
             {rules.showQuoteMethod && (
               <>
                 <div>
