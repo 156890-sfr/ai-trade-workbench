@@ -6,6 +6,7 @@ import { DOC_TYPE_MAP } from '../types';
 import { EMPTY_DOC, DOC_EXTRA_SECTIONS } from '../docFields';
 import { DOC_LANGS, docLabel, docTitle } from '../docLang';
 import DocFormSections from '../DocFormSections';
+import QuotationPreview from './QuotationPreview';
 import { fmtDate, today } from '../utils';
 
 const STATUS_LABEL: Record<string, string> = { draft: '草稿', sent: '已发', confirmed: '已确认', expired: '失效' };
@@ -214,7 +215,27 @@ export default function QuoteDetail() {
           ))}
         </div>
 
-        {/* 右边：实时单据预览（打印区） */}
+        {/* 右边：实时单据预览（打印区）；报价单用正式版式，其余单证用通用预览 */}
+        {docType === 'quotation' ? (
+          <QuotationPreview
+            doc={doc}
+            items={items}
+            total={total}
+            currency={currency}
+            sellerName={sellerName}
+            sellerContact={sellerContact}
+            buyerName={buyerName}
+            buyerContact={buyerContact}
+            buyerPhone={buyerPhone}
+            buyerEmail={buyerEmail}
+            docNo={docNo}
+            docDate={docDate}
+            validUntil={quote.validUntil}
+            title={title}
+            lang={lang}
+            logo={profile?.logo}
+          />
+        ) : (
         <div className="print-area card p-8 lg:sticky lg:top-4">
           <div className="border-b-2 border-brand pb-4 text-center">
             {profile?.logo && <img src={profile.logo} alt="logo" className="mx-auto mb-2 max-h-16 max-w-56 object-contain" />}
@@ -332,6 +353,7 @@ export default function QuoteDetail() {
             {sellerContact} · {sellerName} · {t('validUntil')} {fmtDate(quote.validUntil)}.
           </div>
         </div>
+        )}
       </div>
     </div>
   );
