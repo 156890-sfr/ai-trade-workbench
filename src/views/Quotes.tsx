@@ -187,11 +187,11 @@ export default function Quotes() {
         <div className="flex flex-wrap gap-2">
           <label className="btn btn-sm cursor-pointer">
             导入 TradeDesk Excel
-            <input type="file" accept=".xlsx,.xls" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) await importExcel(f); e.target.value = ''; }} />
+            <input id="excel-import-input" aria-label="导入 TradeDesk Excel" type="file" accept=".xlsx,.xls" className="absolute h-px w-px opacity-0" onChange={async (e) => { const f = e.target.files?.[0]; if (f) await importExcel(f); e.target.value = ''; }} />
           </label>
           <label className="btn btn-sm cursor-pointer">
             导入 PDF（识别）
-            <input type="file" accept=".pdf" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) await importPdf(f); e.target.value = ''; }} />
+            <input id="pdf-import-input" aria-label="导入 PDF（识别）" type="file" accept=".pdf" className="absolute h-px w-px opacity-0" onChange={async (e) => { const f = e.target.files?.[0]; if (f) await importPdf(f); e.target.value = ''; }} />
           </label>
           <button className="btn btn-sm" onClick={() => setShowNew(!showNew)}>＋ 新增报价单</button>
         </div>

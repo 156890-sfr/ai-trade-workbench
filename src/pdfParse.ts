@@ -70,12 +70,46 @@ function normalizeForTitle(text: string): string {
 
 const TITLE_NORMS = TITLE_RULES.map((r) => ({ ...r, norm: normalizeForTitle(r.phrase) }));
 
+/**
+ * 中文标题兜底：英文大标题是浅灰细字、字母间距大，OCR 常读错一两个字母
+ * （如 PROFORMA 读成 PROFORNA），一错整张单证就丢了；中文大标题是粗黑大字，
+ * OCR 读得稳得多。英文规则先判（已认出的结果不变），英文没对上时再用中文
+ * 标题兜底——只增加识别，不改变已有行为。匹配前去空格（"FOB 表单" 和
+ * "FOB表单" 都能对上）；长的先判，避免“发票装箱单”被“装箱单”抢走。
+ * 中文词按文书台 PDF 上印的标题写（商业发票印的是“商业发票”，不是“正式发票”）。
+ */
+const TITLE_RULES_CN: { phrase: string; key: string; cn: string }[] = [
+  { phrase: '发票装箱单', key: 'invoice_packing_list', cn: '发票装箱单' },
+  { phrase: '双清报关单', key: 'ddp_clearance', cn: 'DDP 双清报关单' },
+  { phrase: '订舱委托书', key: 'booking_note', cn: '订舱委托书' },
+  { phrase: '受益人证明', key: 'beneficiary_certificate', cn: '受益人证明' },
+  { phrase: '形式发票', key: 'proforma_invoice', cn: '形式发票' },
+  { phrase: '商业发票', key: 'commercial_invoice', cn: '商业发票' },
+  { phrase: '销售合同', key: 'sales_contract', cn: '销售合同' },
+  { phrase: '装运通知', key: 'shipping_advice', cn: '装运通知' },
+  { phrase: '保险凭证', key: 'insurance_certificate', cn: '保险凭证' },
+  { phrase: '检验证书', key: 'inspection_certificate', cn: '检验证书' },
+  { phrase: '熏蒸证书', key: 'fumigation_certificate', cn: '熏蒸证书' },
+  { phrase: '产品画册', key: 'product_catalogue', cn: '产品画册' },
+  { phrase: '原产地证', key: 'certificate_origin', cn: '原产地证' },
+  { phrase: '报价单', key: 'quotation', cn: '报价单' },
+  { phrase: '装箱单', key: 'packing_list', cn: '装箱单' },
+  { phrase: '报关单', key: 'customs_declaration', cn: '报关单' },
+  { phrase: 'FOB表单', key: 'fob_sheet', cn: 'FOB 表单' },
+  { phrase: '汇票', key: 'bill_of_exchange', cn: '汇票' },
+];
+
 const CONTINUATION = /Continued|续\s*页/;
 
 function findTitle(text: string) {
   const norm = normalizeForTitle(text);
   for (const r of TITLE_NORMS) {
     if (norm.includes(r.norm)) return r;
+  }
+  // 中文兜底：去空格后按中文标题匹配。
+  const flat = text.replace(/\s+/g, '');
+  for (const r of TITLE_RULES_CN) {
+    if (flat.includes(r.phrase)) return r;
   }
   return null;
 }
