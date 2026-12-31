@@ -646,7 +646,7 @@ export default function DocPreview(p: DocPreviewProps) {
               { label: t('poNo'), value: p.doc.poNo },
             ]} />
             <Parties />
-            {(p.doc.tradeTerm || p.doc.payment || p.doc.leadTime || p.doc.portLoading || p.doc.portDestination) && (
+            {(p.doc.tradeTerm || p.doc.payment || p.doc.leadTime || p.doc.portLoading || p.doc.portDestination || (isGenericCert && (DOC_TRANSPORT_NOTE[p.docType] ?? []).length > 0)) && (
               <TradeBox />
             )}
             {extraSections.map((s) => {
