@@ -214,11 +214,12 @@ export default function DocPreview(p: DocPreviewProps) {
     );
   }
 
-  /** 装箱合计行（总件数 / 总毛重 / 总体积）。 */
+  /** 装箱合计行（总件数 / 总净重 / 总毛重 / 总体积）。 */
   function PackingTotalsLine() {
     const parts: string[] = [];
     if (packSum.pieces > 0) parts.push(`${t('totalPieces')} ${packSum.pieces.toLocaleString()}`);
-    if (packSum.gross > 0) parts.push(`${t('totalGross')} ${packSum.gross.toLocaleString()} kg`);
+    if (packSum.net > 0) parts.push(`${t('totalNet')} ${packSum.net.toLocaleString(undefined, { maximumFractionDigits: 2 })} kg`);
+    if (packSum.gross > 0) parts.push(`${t('totalGross')} ${packSum.gross.toLocaleString(undefined, { maximumFractionDigits: 2 })} kg`);
     if (packSum.volume > 0) parts.push(`${t('totalVolume')} ${packSum.volume.toLocaleString(undefined, { maximumFractionDigits: 2 })} m³`);
     if (!parts.length) return null;
     return <p className="mt-3 text-sm font-bold">{parts.join(' · ')}</p>;

@@ -437,8 +437,8 @@ function NewQuoteForm({ clients, profile, initialItems, initialClientId, inquiry
                       const pt = packingTotals({ ...doc, ...(extras[t] || {}) });
                       const val =
                         f.computed === 'packingPieces' ? (pt.totalPieces ? pt.totalPieces.toLocaleString() : '') :
-                        f.computed === 'packingNet' ? (pt.totalNet ? pt.totalNet.toLocaleString() : '') :
-                        f.computed === 'packingGross' ? (pt.totalGross ? pt.totalGross.toLocaleString() : '') :
+                        f.computed === 'packingNet' ? (pt.totalNet ? pt.totalNet.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '') :
+                        f.computed === 'packingGross' ? (pt.totalGross ? pt.totalGross.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '') :
                         f.computed === 'packingVolume' ? (pt.totalVolume ? pt.totalVolume.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '') :
                         pt.suggestion;
                       return (

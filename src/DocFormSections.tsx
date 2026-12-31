@@ -277,7 +277,8 @@ export default function DocFormSections({
             <p className="text-xs text-muted">
               共 {items.length} 行
               {packSum.pieces > 0 && <> · 总件数 {packSum.pieces.toLocaleString()}</>}
-              {packSum.gross > 0 && <> · 总毛重 {packSum.gross.toLocaleString()} kg</>}
+              {packSum.net > 0 && <> · 总净重 {packSum.net.toLocaleString(undefined, { maximumFractionDigits: 2 })} kg</>}
+              {packSum.gross > 0 && <> · 总毛重 {packSum.gross.toLocaleString(undefined, { maximumFractionDigits: 2 })} kg</>}
               {packSum.volume > 0 && <> · 总体积 {packSum.volume.toLocaleString(undefined, { maximumFractionDigits: 2 })} m³</>}
             </p>
           )}

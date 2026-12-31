@@ -235,13 +235,15 @@ export function packingTotals(doc: QuoteDoc): PackingTotals {
 }
 
 /** 装箱合计展示值：优先用每箱数据自动算出的，没有就用货物行加总。 */
-export function packingSummary(doc: QuoteDoc, items: QuoteItem[]): { pieces: number; gross: number; volume: number } {
+export function packingSummary(doc: QuoteDoc, items: QuoteItem[]): { pieces: number; net: number; gross: number; volume: number } {
   const t = packingTotals(doc);
   const itemPieces = items.reduce((s, it) => s + Number(it.packages || 0), 0);
+  const itemNet = items.reduce((s, it) => s + Number(it.netWeight || 0), 0);
   const itemGross = items.reduce((s, it) => s + Number(it.grossWeight || 0), 0);
   const itemVolume = items.reduce((s, it) => s + Number(it.volume || 0), 0);
   return {
     pieces: t.totalPieces || itemPieces,
+    net: t.totalNet || itemNet,
     gross: t.totalGross || itemGross,
     volume: t.totalVolume || itemVolume,
   };
