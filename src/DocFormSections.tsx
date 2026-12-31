@@ -168,13 +168,30 @@ export default function DocFormSections({
         <p className="mb-2 text-xs font-semibold text-muted">货物明细</p>
         <div className="space-y-2">
           {items.map((it, i) => (
-            <div key={i} className="grid grid-cols-12 gap-2">
-              <input className="field col-span-4" value={it.name} placeholder="品名" onChange={(e) => setItem(i, 'name', e.target.value)} />
-              <input className="field col-span-3" value={it.spec} placeholder="规格型号" onChange={(e) => setItem(i, 'spec', e.target.value)} />
-              <input className="field col-span-2" type="number" value={it.qty} placeholder="数量" onChange={(e) => setItem(i, 'qty', Number(e.target.value))} />
-              <input className="field col-span-1" value={it.unit} placeholder="单位" onChange={(e) => setItem(i, 'unit', e.target.value)} />
-              <input className="field col-span-1" type="number" value={it.unitPrice} placeholder="单价" onChange={(e) => setItem(i, 'unitPrice', Number(e.target.value))} />
-              <button type="button" className="btn-danger col-span-1" onClick={() => onItemsChange(items.filter((_, j) => j !== i))}>删</button>
+            <div key={i} className="rounded-md border border-line bg-surface-muted/40 p-2">
+              <div className="flex flex-wrap gap-2">
+                <input className="field min-w-[180px] flex-[3]" value={it.name} placeholder="品名" onChange={(e) => setItem(i, 'name', e.target.value)} />
+                <input className="field min-w-[120px] flex-[2]" value={it.spec} placeholder="规格型号" onChange={(e) => setItem(i, 'spec', e.target.value)} />
+              </div>
+              <div className="mt-2 flex flex-wrap items-end gap-2">
+                <div className="w-[88px] shrink-0">
+                  <span className="mb-0.5 block text-[11px] text-muted">数量</span>
+                  <input className="field text-right" type="number" value={it.qty} placeholder="数量" onChange={(e) => setItem(i, 'qty', Number(e.target.value))} />
+                </div>
+                <div className="w-[64px] shrink-0">
+                  <span className="mb-0.5 block text-[11px] text-muted">单位</span>
+                  <input className="field" value={it.unit} placeholder="单位" onChange={(e) => setItem(i, 'unit', e.target.value)} />
+                </div>
+                <div className="w-[112px] shrink-0">
+                  <span className="mb-0.5 block text-[11px] text-muted">单价</span>
+                  <input className="field text-right" type="number" value={it.unitPrice} placeholder="单价" onChange={(e) => setItem(i, 'unitPrice', Number(e.target.value))} />
+                </div>
+                <div className="w-[128px] shrink-0">
+                  <span className="mb-0.5 block text-[11px] text-muted">金额</span>
+                  <div className="field bg-surface-muted text-right font-semibold">{((Number(it.qty) || 0) * (Number(it.unitPrice) || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                </div>
+                <button type="button" className="btn-danger ml-auto" onClick={() => onItemsChange(items.filter((_, j) => j !== i))}>删</button>
+              </div>
             </div>
           ))}
           <div className="flex flex-wrap items-center gap-2">
