@@ -82,7 +82,7 @@ function Shell({ defaultPassword }: { defaultPassword: boolean }) {
   }
   return (
     <div className="flex min-h-screen bg-brand-tint">
-      <aside className="hidden w-52 shrink-0 flex-col border-r border-line bg-paper p-3 md:flex">
+      <aside className="no-print hidden w-52 shrink-0 flex-col border-r border-line bg-paper p-3 md:flex">
         <div className="mb-5 px-2 pt-1">
           <p className="text-base font-extrabold text-ink">外贸工作台</p>
           <p className="text-[10px] text-muted">AI Trade Workbench</p>
@@ -111,7 +111,7 @@ function Shell({ defaultPassword }: { defaultPassword: boolean }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* 移动端顶部导航 */}
-        <div className="border-b border-line bg-paper p-3 md:hidden">
+        <div className="no-print border-b border-line bg-paper p-3 md:hidden">
           <details>
             <summary className="cursor-pointer text-sm font-bold">☰ 外贸工作台</summary>
             <nav className="mt-2 grid grid-cols-2 gap-1">
@@ -125,7 +125,7 @@ function Shell({ defaultPassword }: { defaultPassword: boolean }) {
         </div>
 
         {defaultPassword && (
-          <div className="border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">
+          <div className="no-print border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">
             ⚠️ 正在使用默认密码 admin123，请到「设置 → 账号安全」修改。
           </div>
         )}

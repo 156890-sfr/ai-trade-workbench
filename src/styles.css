@@ -200,4 +200,11 @@ html.glass .btn:hover {
 @media print {
   .no-print { display: none !important; }
   .print-area { box-shadow: none !important; border: none !important; }
+  /* 详情页左右分栏平时各自独立滚动，打印时全部展开，不裁内容；整页缩放的固定宽也还原。 */
+  .qd-col { overflow: visible !important; height: auto !important; max-height: none !important; }
+  .qd-preview-wrap { width: auto !important; max-width: none !important; overflow: visible !important; }
+  /* 单据打印收紧一点：常规 1 行明细的报价单印在一页 A4 上，盖章块不单独掉到第 2 页。 */
+  .print-area { padding: 14px !important; }
+  .print-area > .mt-4, .print-area > .mt-5, .print-area > .mt-6, .print-area > .mt-8 { margin-top: 10px !important; }
+  .print-area .qp-seal { height: 56px !important; }
 }

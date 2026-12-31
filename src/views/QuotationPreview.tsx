@@ -67,16 +67,19 @@ export default function QuotationPreview(p: QuotationPreviewProps) {
     { label: t('moq'), value: p.doc.moq },
     { label: zh ? '装运港' : 'Port of Loading', value: p.doc.portLoading },
     { label: zh ? '目的港' : 'Port of Destination', value: p.doc.portDestination },
+    { label: zh ? '报价方式' : 'Quotation Method', value: p.doc.quoteMethod },
+    { label: zh ? '海运费' : 'Ocean Freight', value: p.doc.oceanFreight },
+    { label: zh ? '保险费率' : 'Insurance Rate', value: p.doc.insuranceRate },
   ].filter((c) => c.value);
 
   const sellerLines = [p.sellerContact, p.doc.sellerPhone, p.doc.sellerEmail].filter(Boolean);
   const buyerLines = [p.buyerContact, p.buyerPhone, p.buyerEmail].filter(Boolean);
 
   return (
-    <div className="print-area card p-8 lg:sticky lg:top-4">
+    <div className="print-area card p-8">
       {/* 打印页脚：A4，每页底部右下角“第 X 页 / 共 Y 页”（Chrome @page 边距框实测可用；固定定位元素的 counter 不可用）。 */}
       <style>{`
-        @page { size: A4; margin: 15mm 15mm 20mm; @bottom-right { content: "第 " counter(page) " 页 / 共 " counter(pages) " 页"; font-size: 10px; color: #666; } }
+        @page { size: A4; margin: 12mm 15mm 15mm; @bottom-right { content: "第 " counter(page) " 页 / 共 " counter(pages) " 页"; font-size: 10px; color: #666; } }
         @media print {
           .qp-box, .qp-row { break-inside: avoid; }
           .qp-table thead { display: table-header-group; }
@@ -201,11 +204,17 @@ export default function QuotationPreview(p: QuotationPreviewProps) {
         </div>
       )}
 
-      {/* 备注（只显示记录里的条注/备注；内部导入说明不印） */}
-      {(p.doc.terms || p.doc.remarks) && (
+      {/* 备注（只显示记录里的唛头/条注/备注；内部导入说明不印） */}
+      {(p.doc.shippingMarks || p.doc.terms || p.doc.remarks) && (
         <div className="qp-box mt-4 border border-neutral-800">
           <p className="border-b border-neutral-800 bg-neutral-100 px-3 py-1.5 text-sm font-bold">{t('remarksBox')}</p>
           <div className="space-y-2 px-3 py-2 text-sm">
+            {p.doc.shippingMarks && (
+              <div className="border border-neutral-300 px-3 py-2">
+                <p className="text-xs font-bold text-muted">{t('marks')}</p>
+                <p className="mt-0.5 whitespace-pre-wrap">{p.doc.shippingMarks}</p>
+              </div>
+            )}
             {p.doc.terms && (
               <div className="border border-neutral-300 px-3 py-2">
                 <p className="text-xs font-bold text-muted">{t('termsBox')}</p>
@@ -224,7 +233,7 @@ export default function QuotationPreview(p: QuotationPreviewProps) {
 
       {/* 盖章与签字 */}
       <div className="qp-box mt-6 flex flex-col items-end gap-1">
-        <div className="flex h-24 w-36 items-center justify-center border border-dashed border-neutral-400 text-xs text-muted">
+        <div className="qp-seal flex h-24 w-36 items-center justify-center border border-dashed border-neutral-400 text-xs text-muted">
           {p.doc.showSeal === 'yes' && p.doc.sellerSeal ? (
             <img src={p.doc.sellerSeal} alt="seal" className="max-h-20 max-w-32 object-contain" />
           ) : (

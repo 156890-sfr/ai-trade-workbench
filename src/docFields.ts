@@ -50,17 +50,6 @@ export interface DocSectionDef {
  * 没有独有栏位的单证（产品画册、原产地证、保险凭证、检验证书、熏蒸证书、汇票、受益人证明）不在表里。
  */
 export const DOC_EXTRA_SECTIONS: Record<string, DocSectionDef[]> = {
-  quotation: [
-    {
-      title: '报价专属',
-      fields: [
-        { label: '报价方式', key: 'quoteMethod', options: ['FOB', 'FOB+CIF'] },
-        { label: '海运费', key: 'oceanFreight' },
-        { label: '保险费率', key: 'insuranceRate' },
-        { label: '起订量', key: 'moq' },
-      ],
-    },
-  ],
   fob_sheet: [
     {
       title: '费用与价格测算',

@@ -1,14 +1,19 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
-import type { QuoteDoc, QuoteItem } from './types';
+import type { QuoteDoc, QuoteItem, Product } from './types';
+import { DOC_EXTRA_SECTIONS } from './docFields';
 
 /**
  * 单证填写区：与外贸文书台编辑区同样的顺序和栏位 ——
  * 单据信息 → 卖方/我方 → 买方/客户 → 贸易信息 → 货物明细 → 银行信息 → 条款与备注。
  * 新建单证表单和详情单证中心共用这一套，填法和显示一致。
  * 卖方默认从设置里的公司资料带入，买方从客户台账选择后带入，保存后进单据。
+ *
+ * 绝不编数据：所有栏位默认留空，只显示记录里已有的值。
  */
 export default function DocFormSections({
   doc, onChange, items, onItemsChange, docType, clientPicker,
+  validUntil, onValidUntilChange, currency, onCurrencyChange, products,
 }: {
   doc: QuoteDoc;
   onChange: (key: keyof QuoteDoc, value: string) => void;
@@ -18,9 +23,24 @@ export default function DocFormSections({
   docType: string;
   /** 买方栏上方的“从客户台账选择”下拉（详情页传入，新建页不用）。 */
   clientPicker?: ReactNode;
+  /** 有效期（详情页传入：改的是报价记录的 validUntil；新建页不用）。 */
+  validUntil?: string;
+  onValidUntilChange?: (value: string) => void;
+  /** 币种（详情页传入：改的是全部货物行的币种；新建页不用）。 */
+  currency?: string;
+  onCurrencyChange?: (value: string) => void;
+  /** 产品目录（详情页传入：货物明细可从产品库添加；新建页用自己的目录选择器）。 */
+  products?: Product[];
 }) {
   const set = (key: keyof QuoteDoc) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     onChange(key, e.target.value);
+  /** 从产品库添加时选中的产品（详情页用；新建页用自己的目录选择器）。 */
+  const [catalogPick, setCatalogPick] = useState('');
+  /** 这类单证的专属栏位里是否已有唛头（有就不在备注区重复出现）。 */
+  const extraHasMarks = (DOC_EXTRA_SECTIONS[docType] ?? []).some((s) => s.fields.some((f) => f.key === 'shippingMarks'));
+  const itemCurrency = items[0]?.currency || currency || 'USD';
+  const totalQty = items.reduce((s, it) => s + Number(it.qty || 0), 0);
+  const itemsTotal = items.reduce((s, it) => s + Number(it.qty || 0) * Number(it.unitPrice || 0), 0);
   const field = (label: string, key: keyof QuoteDoc, placeholder = '') => (
     <div>
       <label className="label">{label}</label>
@@ -57,6 +77,20 @@ export default function DocFormSections({
         <div className="grid gap-3 sm:grid-cols-3">
           {field('单据编号', 'docNo', '留空用报价编号')}
           {field('单据日期', 'docDate', '如 2026-12-28')}
+          {onValidUntilChange && (
+            <div>
+              <label className="label">有效期至</label>
+              <input type="date" className="field" value={validUntil || ''} onChange={(e) => onValidUntilChange(e.target.value)} />
+            </div>
+          )}
+          {onCurrencyChange && (
+            <div>
+              <label className="label">币种</label>
+              <select className="field" value={currency || 'USD'} onChange={(e) => onCurrencyChange(e.target.value)}>
+                {['USD', 'EUR', 'GBP', 'JPY', 'HKD', 'AUD', 'CAD', 'CNY'].map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+          )}
           {field('客户 PO 号', 'poNo')}
         </div>
       </div>
@@ -112,8 +146,22 @@ export default function DocFormSections({
           {field('术语地点', 'termPlace', '如 Shanghai')}
           {field('付款方式', 'payment', '如 30% TT in advance, 70% before shipment')}
           {field('交期', 'leadTime', '如 15 days after deposit')}
+          {field('起订量', 'moq', '如 500 pcs per model')}
           {field('装运港', 'portLoading', '如 Shanghai')}
           {field('目的港', 'portDestination', '如 Los Angeles')}
+          {docType === 'quotation' && (
+            <>
+              <div>
+                <label className="label">报价方式</label>
+                <select className="field" value={doc.quoteMethod} onChange={set('quoteMethod')}>
+                  <option value="">请选择</option>
+                  {['FOB', 'FOB+CIF'].map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+              {field('海运费', 'oceanFreight')}
+              {field('保险费率', 'insuranceRate')}
+            </>
+          )}
         </div>
       </div>
       <div>
@@ -129,10 +177,35 @@ export default function DocFormSections({
               <button type="button" className="btn-danger col-span-1" onClick={() => onItemsChange(items.filter((_, j) => j !== i))}>删</button>
             </div>
           ))}
-          <button type="button" className="btn-outline btn-sm"
-            onClick={() => onItemsChange([...items, { name: '', spec: '', qty: 100, unit: 'pcs', unitPrice: 0, currency: items[0]?.currency || 'USD' }])}>
-            ＋ 加一行
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="btn-outline btn-sm"
+              onClick={() => onItemsChange([...items, { name: '', spec: '', qty: 100, unit: 'pcs', unitPrice: 0, currency: itemCurrency }])}>
+              ＋ 加一行
+            </button>
+            {products && products.length > 0 && (
+              <>
+                <select className="field h-8 w-56" value={catalogPick} onChange={(e) => setCatalogPick(e.target.value)}>
+                  <option value="">从产品库添加…</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}{p.spec ? ` · ${p.spec}` : ''}{p.unitPrice > 0 ? ` · ${p.unitPrice} ${p.currency}` : ' · 价格待定'}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="btn-outline btn-sm"
+                  onClick={() => {
+                    const p = products.find((x) => x.id === catalogPick);
+                    if (!p) return;
+                    onItemsChange([...items, { name: p.name, spec: p.spec, qty: p.moq || 100, unit: p.unit, unitPrice: p.unitPrice, currency: p.currency }]);
+                    setCatalogPick('');
+                  }}
+                >＋ 加入货物</button>
+              </>
+            )}
+          </div>
+          {items.length > 0 && (
+            <p className="text-xs text-muted">共 {items.length} 行 · 总数量 {totalQty.toLocaleString()} · 合计 {itemsTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {itemCurrency}</p>
+          )}
         </div>
       </div>
       <div>
@@ -155,6 +228,12 @@ export default function DocFormSections({
           <label className="label">备注</label>
           <textarea className="field" rows={3} value={doc.remarks} onChange={set('remarks')} />
         </div>
+        {!extraHasMarks && (
+          <div className="sm:col-span-2">
+            <label className="label">唛头</label>
+            <textarea className="field" rows={2} value={doc.shippingMarks} onChange={set('shippingMarks')} placeholder="如 N/M" />
+          </div>
+        )}
       </div>
     </div>
   );
