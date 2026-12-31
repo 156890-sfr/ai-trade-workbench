@@ -4,6 +4,7 @@ import { get, post, put, del } from '../api';
 import type { Quote, QuoteItem, QuoteDoc, Client, Profile, Product } from '../types';
 import { DOC_TYPES, DOC_TYPE_MAP } from '../types';
 import { EMPTY_DOC, DOC_EXTRA_SECTIONS } from '../docFields';
+import { CONTRACT_TERMS_TEMPLATE, QUOTATION_REMARKS_DEFAULT, packingTotals } from '../docTypeConfig';
 import { DOC_LANGS } from '../docLang';
 import DocFormSections from '../DocFormSections';
 import { parseTradedeskExcel, toQuoteDocData } from '../tradedeskImport';
@@ -346,8 +347,18 @@ function NewQuoteForm({ clients, profile, initialItems, initialClientId, inquiry
     e.preventDefault();
     const selected = docs.length ? docs : ['quotation'];
     const docData: Record<string, QuoteDoc> = {};
-    selected.forEach((t) => { docData[t] = { ...doc, ...(extras[t] || {}) }; });
-    await post('/quotes', { clientId, items: items.filter((i) => i.name), validUntil, note: doc.remarks, docs: selected, docData, docLang, inquiryId: inquiryId ?? null });
+    const nextExtras = { ...extras };
+    // 新开的销售合同没填条款时，用 11 条模板打底。
+    if (selected.includes('sales_contract') && !nextExtras.sales_contract?.contractTerms) {
+      nextExtras.sales_contract = { ...(nextExtras.sales_contract || {}), contractTerms: CONTRACT_TERMS_TEMPLATE };
+    }
+    // 只申请报价单 / 形式发票、备注又空着时，用副标那句英文打底。
+    const nextDoc = { ...doc };
+    if (selected.every((t) => t === 'quotation' || t === 'proforma_invoice') && !nextDoc.remarks) {
+      nextDoc.remarks = QUOTATION_REMARKS_DEFAULT;
+    }
+    selected.forEach((t) => { docData[t] = { ...nextDoc, ...(nextExtras[t] || {}) }; });
+    await post('/quotes', { clientId, items: items.filter((i) => i.name), validUntil, note: nextDoc.remarks, docs: selected, docData, docLang, inquiryId: inquiryId ?? null });
     onDone();
   }
 
@@ -421,24 +432,41 @@ function NewQuoteForm({ clients, profile, initialItems, initialClientId, inquiry
               <div key={s.title} className="mb-3">
                 <p className="mb-2 text-xs font-semibold text-muted">{s.title}</p>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  {s.fields.map((f) => (
-                    <div key={f.key} className={f.textarea ? 'sm:col-span-3' : ''}>
-                      <label className="label">{f.label}</label>
-                      {f.options ? (
-                        <select className="field" value={(extras[t]?.[f.key] as string) ?? ''}
-                          onChange={(e) => setExtras((ex) => ({ ...ex, [t]: { ...(ex[t] || {}), [f.key]: e.target.value } }))}>
-                          <option value="">请选择</option>
-                          {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
-                        </select>
-                      ) : f.textarea ? (
-                        <textarea className="field" rows={2} value={(extras[t]?.[f.key] as string) ?? ''}
-                          onChange={(e) => setExtras((ex) => ({ ...ex, [t]: { ...(ex[t] || {}), [f.key]: e.target.value } }))} />
-                      ) : (
-                        <input className="field" value={(extras[t]?.[f.key] as string) ?? ''} placeholder={f.placeholder || ''}
-                          onChange={(e) => setExtras((ex) => ({ ...ex, [t]: { ...(ex[t] || {}), [f.key]: e.target.value } }))} />
-                      )}
-                    </div>
-                  ))}
+                  {s.fields.map((f) => {
+                    if (f.computed) {
+                      const pt = packingTotals({ ...doc, ...(extras[t] || {}) });
+                      const val =
+                        f.computed === 'packingPieces' ? (pt.totalPieces ? pt.totalPieces.toLocaleString() : '') :
+                        f.computed === 'packingNet' ? (pt.totalNet ? pt.totalNet.toLocaleString() : '') :
+                        f.computed === 'packingGross' ? (pt.totalGross ? pt.totalGross.toLocaleString() : '') :
+                        f.computed === 'packingVolume' ? (pt.totalVolume ? pt.totalVolume.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '') :
+                        pt.suggestion;
+                      return (
+                        <div key={f.key}>
+                          <label className="label">{f.label}（自动算）</label>
+                          <div className="field bg-surface-muted font-semibold">{val || '—'}</div>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div key={f.key} className={f.textarea ? 'sm:col-span-3' : ''}>
+                        <label className="label">{f.label}</label>
+                        {f.options ? (
+                          <select className="field" value={(extras[t]?.[f.key as keyof QuoteDoc] as string) ?? ''}
+                            onChange={(e) => setExtras((ex) => ({ ...ex, [t]: { ...(ex[t] || {}), [f.key as keyof QuoteDoc]: e.target.value } }))}>
+                            <option value="">请选择</option>
+                            {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                          </select>
+                        ) : f.textarea ? (
+                          <textarea className="field" rows={f.rows ?? 2} value={(extras[t]?.[f.key as keyof QuoteDoc] as string) ?? ''}
+                            onChange={(e) => setExtras((ex) => ({ ...ex, [t]: { ...(ex[t] || {}), [f.key as keyof QuoteDoc]: e.target.value } }))} />
+                        ) : (
+                          <input className="field" value={(extras[t]?.[f.key as keyof QuoteDoc] as string) ?? ''} placeholder={f.placeholder || ''}
+                            onChange={(e) => setExtras((ex) => ({ ...ex, [t]: { ...(ex[t] || {}), [f.key as keyof QuoteDoc]: e.target.value } }))} />
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             ))}

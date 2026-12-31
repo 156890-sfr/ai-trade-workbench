@@ -69,6 +69,13 @@ export interface QuoteItem {
   unit: string;
   unitPrice: number;
   currency: string;
+  /** HS 编码（正式发票 / 发票装箱单 / 订舱委托书 / 报关单的货物行）。 */
+  hsCode?: string;
+  /** 件数 / 净重 (kg) / 毛重 (kg) / 体积 (m³)（装箱类单证的货物行）。 */
+  packages?: number;
+  netWeight?: number;
+  grossWeight?: number;
+  volume?: number;
 }
 
 /** 产品目录：用户自己的产品库（品名/规格/分类/单位/批发价/起订量），报价时直接拿。单价 0 表示待定。 */
@@ -282,6 +289,23 @@ export interface QuoteDoc {
   exportPort: string;
   domesticOrigin: string;
   sellerCreditCode: string;
+  /** 报价单 / 形式发票：原产地。 */
+  origin: string;
+  /** 订舱委托书：货代（公司 / 地址 / 联系人 / 电话 / 邮箱）。 */
+  forwarderName: string;
+  forwarderAddress: string;
+  forwarderContact: string;
+  forwarderPhone: string;
+  forwarderEmail: string;
+  /** 报关单：预录入编号 / 征税比例 / 起运国 / 运输工具名称 / 航次号。 */
+  preEntryNo: string;
+  dutyRate: string;
+  originCountry: string;
+  voyageNo: string;
+  /** FOB 表单：成本核算参数（国内费用 / 国际运费 / 海运保险费，CNY）。 */
+  domesticFeeCny: string;
+  intlFreightCny: string;
+  oceanInsuranceCny: string;
 }
 
 export interface Quote {

@@ -4,15 +4,17 @@ import { get, put, post } from '../api';
 import type { Quote, QuoteDoc, QuoteItem, Client, Profile, Product } from '../types';
 import { DOC_TYPE_MAP } from '../types';
 import { EMPTY_DOC, DOC_EXTRA_SECTIONS } from '../docFields';
+import {
+  DOC_SUBTITLE, DOC_NO_LABEL, CONTRACT_TERMS_TEMPLATE, QUOTATION_REMARKS_DEFAULT,
+  hasPrice, packingTotals,
+} from '../docTypeConfig';
 import { DOC_LANGS, docLabel, docTitle } from '../docLang';
 import DocFormSections from '../DocFormSections';
 import QuotationPreview from './QuotationPreview';
+import DocPreview from './DocPreview';
 import { fmtDate, today } from '../utils';
 
 const STATUS_LABEL: Record<string, string> = { draft: '草稿', sent: '已发', confirmed: '已确认', expired: '失效' };
-
-/** 不带价格列的单证（货物表只有品名/规格/数量）。 */
-const NO_PRICE_TYPES = ['packing_list', 'shipping_advice', 'booking_note'];
 
 /**
  * 单证详情：左填右出，像外贸文书台一样 —— 左边约 2/5 是可独立滚动的填写区
@@ -96,6 +98,10 @@ export default function QuoteDetail() {
       };
       const nextItems = quote.items || [];
       const nextValid = quote.validUntil || '';
+      // 新开的销售合同没填条款时，用 11 条模板打底；报价单 / 形式发票没写备注时，
+      // 用副标那句英文打底。记录里已有的值一律不动。
+      if (docType === 'sales_contract' && !saved?.contractTerms) next.contractTerms = CONTRACT_TERMS_TEMPLATE;
+      if ((docType === 'quotation' || docType === 'proforma_invoice') && !saved?.remarks) next.remarks = QUOTATION_REMARKS_DEFAULT;
       setDoc(next);
       setItems(nextItems);
       setValidUntil(nextValid);
@@ -149,7 +155,11 @@ export default function QuoteDetail() {
   const lang = quote.docLang || 'zh';
   const t = (k: string) => docLabel(lang, k);
   const title = docTitle(lang, docType);
-  const noPrice = NO_PRICE_TYPES.includes(docType);
+  /** 中文预览的大标题按“报价单 QUOTATION”这种中英并列写；其余语言用原标题。 */
+  const displayTitle = lang === 'zh'
+    ? `${DOC_TYPE_MAP[docType]?.name ?? '报价单'} ${DOC_TYPE_MAP[docType]?.en ?? ''}`.trim()
+    : title;
+  const subtitle = DOC_SUBTITLE[docType] ?? '';
   const extraSections = DOC_EXTRA_SECTIONS[docType] ?? [];
 
   /** 预览检查：缺的必填项列出来，全齐才显示“✓ 检查通过”。 */
@@ -158,7 +168,7 @@ export default function QuoteDetail() {
   if (!doc.docDate) missing.push('单据日期');
   if (!doc.buyerName) missing.push('买方');
   if (items.length === 0 || items.some((it) => !it.name.trim())) missing.push('货物明细');
-  if (total <= 0) missing.push('金额');
+  if (hasPrice(docType) && total <= 0) missing.push('金额');
 
   async function setStatus(status: string) {
     setQuote(await put<Quote>(`/quotes/${quote!.id}`, { status }));
@@ -288,21 +298,38 @@ export default function QuoteDetail() {
             <div key={s.title}>
               <p className="mb-2 text-xs font-semibold text-brand">「{typeName}」{s.title}</p>
               <div className="grid gap-3 sm:grid-cols-3">
-                {s.fields.map((f) => (
-                  <div key={f.key} className={f.textarea ? 'sm:col-span-3' : ''}>
-                    <label className="label">{f.label}</label>
-                    {f.options ? (
-                      <select className="field" value={doc[f.key]} onChange={(e) => setDoc((d) => ({ ...d, [f.key]: e.target.value }))}>
-                        <option value="">请选择</option>
-                        {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
-                      </select>
-                    ) : f.textarea ? (
-                      <textarea className="field" rows={2} value={doc[f.key]} onChange={(e) => setDoc((d) => ({ ...d, [f.key]: e.target.value }))} />
-                    ) : (
-                      <input className="field" value={doc[f.key]} onChange={(e) => setDoc((d) => ({ ...d, [f.key]: e.target.value }))} placeholder={f.placeholder || ''} />
-                    )}
-                  </div>
-                ))}
+                {s.fields.map((f) => {
+                  if (f.computed) {
+                    const pt = packingTotals(doc);
+                    const val =
+                      f.computed === 'packingPieces' ? (pt.totalPieces ? pt.totalPieces.toLocaleString() : '') :
+                      f.computed === 'packingNet' ? (pt.totalNet ? pt.totalNet.toLocaleString() : '') :
+                      f.computed === 'packingGross' ? (pt.totalGross ? pt.totalGross.toLocaleString() : '') :
+                      f.computed === 'packingVolume' ? (pt.totalVolume ? pt.totalVolume.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '') :
+                      pt.suggestion;
+                    return (
+                      <div key={f.key}>
+                        <label className="label">{f.label}（自动算）</label>
+                        <div className="field bg-surface-muted font-semibold">{val || '—'}</div>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={f.key} className={f.textarea ? 'sm:col-span-3' : ''}>
+                      <label className="label">{f.label}</label>
+                      {f.options ? (
+                        <select className="field" value={doc[f.key as keyof typeof doc]} onChange={(e) => setDoc((d) => ({ ...d, [f.key as keyof typeof d]: e.target.value }))}>
+                          <option value="">请选择</option>
+                          {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                        </select>
+                      ) : f.textarea ? (
+                        <textarea className="field" rows={f.rows ?? 2} value={doc[f.key as keyof typeof doc]} onChange={(e) => setDoc((d) => ({ ...d, [f.key as keyof typeof d]: e.target.value }))} />
+                      ) : (
+                        <input className="field" value={doc[f.key as keyof typeof doc]} onChange={(e) => setDoc((d) => ({ ...d, [f.key as keyof typeof d]: e.target.value }))} placeholder={f.placeholder || ''} />
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ))}
@@ -331,7 +358,7 @@ export default function QuoteDetail() {
           </div>
           <div ref={previewScrollRef} className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto qd-col print:overflow-visible print:h-auto">
             <div className="qd-preview-wrap mx-auto" style={zoom === 'page' ? { width: 794 } : undefined}>
-              {docType === 'quotation' ? (
+              {docType === 'quotation' || docType === 'proforma_invoice' ? (
                 <QuotationPreview
                   doc={doc}
                   items={items}
@@ -346,129 +373,34 @@ export default function QuoteDetail() {
                   docNo={docNo}
                   docDate={docDate}
                   validUntil={validUntil}
-                  title={title}
+                  title={displayTitle}
+                  subtitle={subtitle}
+                  noLabel={DOC_NO_LABEL[docType]}
+                  showMarks={false}
                   lang={lang}
                   logo={profile?.logo}
                 />
               ) : (
-                <div className="print-area card p-8">
-                  <div className="border-b-2 border-brand pb-4 text-center">
-                    {profile?.logo && <img src={profile.logo} alt="logo" className="mx-auto mb-2 max-h-16 max-w-56 object-contain" />}
-                    <p className="text-lg font-extrabold uppercase tracking-widest text-brand">{sellerName}</p>
-                    {doc.sellerAddress && <p className="mt-1 text-xs text-muted">{doc.sellerAddress}</p>}
-                    <p className="mt-1 text-xs text-muted">{title}</p>
-                  </div>
-                  <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-                    <p><span className="text-muted">{t('docNo')}：</span><span className="font-mono">{docNo}</span></p>
-                    <p><span className="text-muted">{t('date')}：</span>{docDate}</p>
-                    <p><span className="text-muted">{t('currency')}：</span>{currency}</p>
-                    <p><span className="text-muted">{t('validUntil')}：</span>{fmtDate(validUntil)}</p>
-                    {doc.poNo && <p><span className="text-muted">{t('poNo')}：</span>{doc.poNo}</p>}
-                    {docType === 'commercial_invoice' && doc.invoiceNo && <p><span className="text-muted">{t('invoiceNo')}：</span>{doc.invoiceNo}</p>}
-                  </div>
-                  <div className="mt-4 grid gap-6 text-sm sm:grid-cols-2">
-                    <div>
-                      <p className="font-bold">{docType === 'booking_note' ? t('shipper') : docType === 'shipping_advice' ? t('from') : t('seller')}</p>
-                      <p className="mt-1">{sellerName}</p>
-                      {doc.sellerAddress && <p className="text-muted">{doc.sellerAddress}</p>}
-                      <p className="text-muted">
-                        {[sellerContact, doc.sellerPhone, doc.sellerEmail].filter(Boolean).join(' · ') || '—'}
-                      </p>
-                      {doc.sellerTax && <p className="text-muted">{t('taxNo')}：{doc.sellerTax}</p>}
-                    </div>
-                    <div>
-                      <p className="font-bold">{docType === 'booking_note' ? t('consignee') : docType === 'shipping_advice' ? t('to') : t('buyer')}</p>
-                      <p className="mt-1">{buyerName}</p>
-                      {doc.buyerAddress && <p className="text-muted">{doc.buyerAddress}</p>}
-                      <p className="text-muted">
-                        {[buyerContact, buyerPhone, buyerEmail].filter(Boolean).join(' · ') || '—'}
-                      </p>
-                      {doc.buyerTax && <p className="text-muted">{t('taxNo')}：{doc.buyerTax}</p>}
-                    </div>
-                  </div>
-                  {(doc.tradeTerm || doc.payment || doc.leadTime || doc.moq || doc.portLoading || doc.portDestination) && (
-                    <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-                      {doc.tradeTerm && <p><span className="text-muted">{t('tradeTerm')}：</span>{doc.tradeTerm}{doc.termPlace ? ` ${doc.termPlace}` : ''}</p>}
-                      {doc.payment && <p><span className="text-muted">{t('payment')}：</span>{doc.payment}</p>}
-                      {doc.leadTime && <p><span className="text-muted">{t('leadTime')}：</span>{doc.leadTime}</p>}
-                      {doc.moq && <p><span className="text-muted">起订量：</span>{doc.moq}</p>}
-                      {doc.portLoading && <p><span className="text-muted">{t('portLoading')}：</span>{doc.portLoading}</p>}
-                      {doc.portDestination && <p><span className="text-muted">{t('portDestination')}：</span>{doc.portDestination}</p>}
-                    </div>
-                  )}
-                  {extraSections.map((s) => {
-                    const filled = s.fields.filter((f) => doc[f.key]);
-                    if (!filled.length) return null;
-                    return (
-                      <div key={s.title} className="mt-4">
-                        <p className="text-sm font-bold">{s.title}</p>
-                        <div className="mt-1 grid gap-2 text-sm sm:grid-cols-2">
-                          {filled.map((f) => (
-                            <p key={f.key}><span className="text-muted">{f.label}：</span>{doc[f.key]}</p>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <table className="mt-6 w-full border-collapse text-sm">
-                    <thead>
-                      <tr className="bg-brand-tint">
-                        <th className="border border-line px-3 py-2 text-left">{t('product')}</th>
-                        <th className="border border-line px-3 py-2 text-left">{t('specification')}</th>
-                        {docType === 'customs_declaration' && <th className="border border-line px-3 py-2 text-left">{t('hsCode')}</th>}
-                        <th className="border border-line px-3 py-2 text-right">{t('qty')}</th>
-                        {!noPrice && <th className="border border-line px-3 py-2 text-right">{t('unitPrice')}</th>}
-                        {!noPrice && <th className="border border-line px-3 py-2 text-right">{t('amount')}</th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {items.map((it, i) => (
-                        <tr key={i}>
-                          <td className="border border-line px-3 py-2">{it.name}</td>
-                          <td className="border border-line px-3 py-2">{it.spec}</td>
-                          {docType === 'customs_declaration' && <td className="border border-line px-3 py-2">{doc.hsCode || '—'}</td>}
-                          <td className="border border-line px-3 py-2 text-right">{it.qty} {it.unit}</td>
-                          {!noPrice && <td className="border border-line px-3 py-2 text-right">{it.unitPrice} {it.currency}</td>}
-                          {!noPrice && <td className="border border-line px-3 py-2 text-right">{(Number(it.qty) * Number(it.unitPrice)).toLocaleString()}</td>}
-                        </tr>
-                      ))}
-                      {!noPrice && (
-                        <tr className="font-bold">
-                          <td className="border border-line px-3 py-2 text-right" colSpan={docType === 'customs_declaration' ? 5 : 4}>{t('total')}</td>
-                          <td className="border border-line bg-brand-tint px-3 py-2 text-right">{total.toLocaleString()} {currency}</td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                  {(doc.totalPackages || doc.totalNetWeight || doc.totalGrossWeight || doc.totalVolume) && (
-                    <p className="mt-4 text-sm text-muted">
-                      {[doc.totalPackages && `总箱数 ${doc.totalPackages}`, doc.totalNetWeight && `总净重 ${doc.totalNetWeight} kg`, doc.totalGrossWeight && `总毛重 ${doc.totalGrossWeight} kg`, doc.totalVolume && `总体积 ${doc.totalVolume} m³`].filter(Boolean).join(' · ')}
-                    </p>
-                  )}
-                  {doc.hsCode && docType !== 'customs_declaration' && <p className="mt-4 text-sm"><span className="text-muted">{t('hsCode')}：</span>{doc.hsCode}</p>}
-                  {docType === 'sales_contract' && doc.contractTerms && <p className="mt-2 text-sm"><span className="text-muted">{t('terms')}：</span>{doc.contractTerms}</p>}
-                  {docType !== 'sales_contract' && doc.terms && <p className="mt-2 text-sm"><span className="text-muted">{t('terms')}：</span>{doc.terms}</p>}
-                  {doc.remarks && <p className="mt-2 text-sm"><span className="text-muted">{t('remarks')}：</span>{doc.remarks}</p>}
-                  {quote.note && !doc.remarks && <p className="mt-2 text-sm text-muted">{t('remarks')}：{quote.note}</p>}
-                  {(doc.bankName || doc.bankAccount || doc.bankSwift) && !['packing_list', 'booking_note', 'shipping_advice', 'customs_declaration'].includes(docType) && (
-                    <div className="mt-4 text-sm">
-                      <p className="font-bold">{t('bankDetails')}</p>
-                      {doc.bankName && <p className="mt-1 text-muted">{t('bankName')}：{doc.bankName}</p>}
-                      {doc.bankAddress && <p className="text-muted">{t('bankAddress')}：{doc.bankAddress}</p>}
-                      {doc.bankAccount && <p className="text-muted">{t('bankAccount')}：{doc.bankAccount}</p>}
-                      {doc.bankSwift && <p className="text-muted">{t('swift')}：{doc.bankSwift}</p>}
-                    </div>
-                  )}
-                  <div className="mt-8 grid gap-6 border-t border-line pt-4 text-sm sm:grid-cols-2">
-                    <p>{t('sellerSign')}：<br />
-                      {doc.showSeal === 'yes' && doc.sellerSeal ? <img src={doc.sellerSeal} alt="seal" className="my-2 max-h-16 max-w-32 object-contain" /> : <><br /><br /></>}
-                      ___________________<br /><span className="text-xs text-muted">{sellerContact} · {docDate}</span></p>
-                    <p>{t('buyerSign')}：<br /><br /><br />___________________<br /><span className="text-xs text-muted">{buyerName}</span></p>
-                  </div>
-                  <div className="mt-8 border-t border-line pt-4 text-center text-xs text-muted">
-                    {sellerContact} · {sellerName} · {t('validUntil')} {fmtDate(validUntil)}.
-                  </div>
-                </div>
+                <DocPreview
+                  doc={doc}
+                  items={items}
+                  total={total}
+                  currency={currency}
+                  sellerName={sellerName}
+                  sellerContact={sellerContact}
+                  buyerName={buyerName}
+                  buyerContact={buyerContact}
+                  buyerPhone={buyerPhone}
+                  buyerEmail={buyerEmail}
+                  docNo={docNo}
+                  docDate={docDate}
+                  validUntil={validUntil}
+                  title={displayTitle}
+                  subtitle={subtitle}
+                  lang={lang}
+                  logo={profile?.logo}
+                  docType={docType}
+                />
               )}
             </div>
           </div>

@@ -33,6 +33,12 @@ interface QuotationPreviewProps {
   title: string;
   lang: string;
   logo?: string | null;
+  /** 标题下的副标（报价单 / 形式发票用文书台原句；不传用旧的“对外报价及贸易条件确认”）。 */
+  subtitle?: string;
+  /** 单据编号栏的标签（形式发票叫“形式发票号”）。 */
+  noLabel?: string;
+  /** 报价单 / 形式发票预览里不印唛头。 */
+  showMarks?: boolean;
 }
 
 const LBL: Record<string, { zh: string; en: string }> = {
@@ -55,6 +61,9 @@ const LBL: Record<string, { zh: string; en: string }> = {
 export default function QuotationPreview(p: QuotationPreviewProps) {
   const zh = p.lang.startsWith('zh');
   const t = (k: keyof typeof LBL) => (zh ? LBL[k].zh : LBL[k].en);
+  const subtitle = p.subtitle ?? t('subtitle');
+  const noLabel = p.noLabel ?? t('quoteNo');
+  const showMarks = p.showMarks ?? true;
   const validityDays = daysBetween(p.docDate, p.validUntil);
   const validityText = validityDays !== null ? `${validityDays} days` : fmtDate(p.validUntil);
   const totalQty = p.items.reduce((s, it) => s + Number(it.qty || 0), 0);
@@ -100,10 +109,10 @@ export default function QuotationPreview(p: QuotationPreviewProps) {
         </div>
         <div className="text-center">
           <p className="whitespace-nowrap text-3xl font-extrabold tracking-[0.2em]">{p.title}</p>
-          <p className="mt-1 whitespace-nowrap text-xs text-muted">{t('subtitle')}</p>
+          <p className="mt-1 whitespace-nowrap text-xs text-muted">{subtitle}</p>
         </div>
         <div className="w-64 text-right">
-          <p className="text-xs text-muted">{t('quoteNo')}</p>
+          <p className="text-xs text-muted">{noLabel}</p>
           <p className="font-mono text-base font-bold">{p.docNo}</p>
           <p className="mt-1 text-xs text-muted">{zh ? '日期' : 'Date'}：{p.docDate}</p>
         </div>
@@ -112,7 +121,7 @@ export default function QuotationPreview(p: QuotationPreviewProps) {
       {/* 四格信息框 */}
       <div className="mt-5 grid grid-cols-4 gap-0">
         {[
-          { label: t('quoteNo'), value: p.docNo },
+          { label: noLabel, value: p.docNo },
           { label: zh ? '日期' : 'Date', value: p.docDate },
           { label: t('validity'), value: validityText },
           { label: zh ? '币种' : 'Currency', value: p.currency },
@@ -204,12 +213,12 @@ export default function QuotationPreview(p: QuotationPreviewProps) {
         </div>
       )}
 
-      {/* 备注（只显示记录里的唛头/条注/备注；内部导入说明不印） */}
-      {(p.doc.shippingMarks || p.doc.terms || p.doc.remarks) && (
+      {/* 备注（只显示记录里的条注/备注；唛头只在 showMarks 时印；内部导入说明不印） */}
+      {(p.doc.terms || p.doc.remarks || (showMarks && p.doc.shippingMarks)) && (
         <div className="qp-box mt-4 border border-neutral-800">
           <p className="border-b border-neutral-800 bg-neutral-100 px-3 py-1.5 text-sm font-bold">{t('remarksBox')}</p>
           <div className="space-y-2 px-3 py-2 text-sm">
-            {p.doc.shippingMarks && (
+            {showMarks && p.doc.shippingMarks && (
               <div className="border border-neutral-300 px-3 py-2">
                 <p className="text-xs font-bold text-muted">{t('marks')}</p>
                 <p className="mt-0.5 whitespace-pre-wrap">{p.doc.shippingMarks}</p>

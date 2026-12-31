@@ -30,14 +30,22 @@ export const EMPTY_DOC: QuoteDoc = {
   declarant: '', customsBroker: '', declareDate: '', tradeMethod: '', exemptionNature: '',
   licenseNo: '', dealMethod: '', freightFee: '', premiumFee: '', miscFee: '',
   contractAgreementNo: '', supervisionMethod: '', exportPort: '', domesticOrigin: '', sellerCreditCode: '',
+  origin: '',
+  forwarderName: '', forwarderAddress: '', forwarderContact: '', forwarderPhone: '', forwarderEmail: '',
+  preEntryNo: '', dutyRate: '', originCountry: '', voyageNo: '',
+  domesticFeeCny: '', intlFreightCny: '', oceanInsuranceCny: '',
 };
 
 export interface DocFieldDef {
   label: string;
-  key: keyof QuoteDoc;
+  key: keyof QuoteDoc | 'totalPieces' | 'containerAdvice';
   placeholder?: string;
   options?: string[];
   textarea?: boolean;
+  /** 多行文本框的行数（合同条款用大框）。 */
+  rows?: number;
+  /** 自动算出的只读值（装箱合计）：按每箱数据 × 总箱数算出，不用手填。 */
+  computed?: 'packingPieces' | 'packingNet' | 'packingGross' | 'packingVolume' | 'packingAdvice';
 }
 export interface DocSectionDef {
   title: string;
@@ -45,31 +53,24 @@ export interface DocSectionDef {
 }
 
 /**
- * 每种单证独有的栏位组（2026-12-28 实读外贸文书台 18 种单证整理）。
- * 共用栏位（单据信息、贸易信息、买卖双方、银行信息、备注）不在这里，各单证通用。
+ * 每种单证独有的栏位组（按 2026-12-31 用户定的“每种单证填的不一样”清单）。
+ * 共用栏位（单据信息、贸易信息、买卖双方、银行信息、备注）不在这里，各单证通用，
+ * 但 DocFormSections 会按类型决定共用栏位里哪些出现（见 docTypeConfig.DOC_FORM_RULES）。
  * 没有独有栏位的单证（产品画册、原产地证、保险凭证、检验证书、熏蒸证书、汇票、受益人证明）不在表里。
+ * 合计栏（装箱单 / 发票装箱单）是自动算出的只读值，不用手填。
  */
 export const DOC_EXTRA_SECTIONS: Record<string, DocSectionDef[]> = {
   fob_sheet: [
     {
-      title: '费用与价格测算',
+      title: '成本核算参数',
       fields: [
-        { label: '销售售价 (USD)', key: 'salePriceUsd' },
-        { label: '成本价 (CNY)', key: 'costPriceCny' },
-        { label: '包装费 (CNY)', key: 'packingFeeCny' },
-        { label: '国内运费 (CNY)', key: 'domesticFreightCny' },
-        { label: '杂费 (CNY)', key: 'miscFeeCny' },
         { label: '汇率', key: 'exchangeRate', placeholder: '如 7.1' },
-        { label: '业务费', key: 'businessFee' },
-        { label: '出口退税率', key: 'rebateRate' },
-        { label: '出口退税', key: 'rebateAmount' },
-        { label: '总费用 (CNY)', key: 'totalFeesCny' },
-        { label: '总成本 (CNY)', key: 'totalCostCny' },
-        { label: '人民币利润', key: 'profitCny' },
-        { label: '利润率', key: 'profitRate' },
-        { label: '报价区间', key: 'priceRange' },
-        { label: '建议报价', key: 'suggestedPrice' },
-        { label: '当前售价 (USD)', key: 'currentPriceUsd' },
+        { label: '出口退税率', key: 'rebateRate', placeholder: '如 13 或 0.13' },
+        { label: '国内费用 (CNY)', key: 'domesticFeeCny' },
+        { label: '国际运费 (CNY)', key: 'intlFreightCny' },
+        { label: '海运保险费 (CNY)', key: 'oceanInsuranceCny' },
+        { label: '利润率', key: 'profitRate', placeholder: '如 10 或 0.1' },
+        { label: '其他费用 (CNY)', key: 'miscFeeCny' },
       ],
     },
   ],
@@ -90,9 +91,7 @@ export const DOC_EXTRA_SECTIONS: Record<string, DocSectionDef[]> = {
     {
       title: '合同条款',
       fields: [
-        { label: '保险条款', key: 'insuranceTerms', textarea: true },
-        { label: '检验条款', key: 'inspectionTerms', textarea: true },
-        { label: '仲裁条款', key: 'arbitrationTerms', textarea: true },
+        { label: '合同条款（11 条）', key: 'contractTerms', textarea: true, rows: 12 },
       ],
     },
   ],
@@ -100,10 +99,12 @@ export const DOC_EXTRA_SECTIONS: Record<string, DocSectionDef[]> = {
     {
       title: '运输信息',
       fields: [
+        { label: '发票号', key: 'invoiceNo' },
+        { label: '合同号', key: 'contractNo' },
+        { label: '运输方式', key: 'transportMethod' },
         { label: '船名 / 航次', key: 'vesselVoyage' },
         { label: '提单号', key: 'blNo' },
         { label: '开船日期', key: 'sailDate' },
-        { label: '发票号', key: 'invoiceNo' },
       ],
     },
     {
@@ -115,9 +116,9 @@ export const DOC_EXTRA_SECTIONS: Record<string, DocSectionDef[]> = {
     {
       title: '包装与唛头',
       fields: [
+        { label: '发票号', key: 'invoiceNo' },
         { label: '唛头内容', key: 'shippingMarks', textarea: true },
-        { label: '总箱数', key: 'totalPackages' },
-        { label: '包装方式', key: 'packingMethod', placeholder: '如 纸箱' },
+        { label: '包装种类', key: 'packingKind', options: ['纸箱', '木箱', '托盘', '裸装', '其他'] },
         { label: '柜号', key: 'containerNo' },
         { label: '封条号', key: 'sealNo' },
       ],
@@ -131,24 +132,37 @@ export const DOC_EXTRA_SECTIONS: Record<string, DocSectionDef[]> = {
         { label: '箱长 (cm)', key: 'cartonL' },
         { label: '箱宽 (cm)', key: 'cartonW' },
         { label: '箱高 (cm)', key: 'cartonH' },
+        { label: '总箱数', key: 'totalPackages' },
       ],
     },
     {
-      title: '总重量体积',
+      title: '合计（自动算）',
       fields: [
-        { label: '总净重 (kg)', key: 'totalNetWeight' },
-        { label: '总毛重 (kg)', key: 'totalGrossWeight' },
-        { label: '总体积 (m³)', key: 'totalVolume' },
+        { label: '总件数', key: 'totalPieces', computed: 'packingPieces' },
+        { label: '总净重 (kg)', key: 'totalNetWeight', computed: 'packingNet' },
+        { label: '总毛重 (kg)', key: 'totalGrossWeight', computed: 'packingGross' },
+        { label: '总体积 (m³)', key: 'totalVolume', computed: 'packingVolume' },
+        { label: '装柜建议', key: 'containerAdvice', computed: 'packingAdvice' },
       ],
     },
   ],
   invoice_packing_list: [
     {
+      title: '运输信息',
+      fields: [
+        { label: '发票号', key: 'invoiceNo' },
+        { label: '合同号', key: 'contractNo' },
+        { label: '运输方式', key: 'transportMethod' },
+        { label: '船名 / 航次', key: 'vesselVoyage' },
+        { label: '提单号', key: 'blNo' },
+        { label: '开船日期', key: 'sailDate' },
+      ],
+    },
+    {
       title: '包装与唛头',
       fields: [
         { label: '唛头内容', key: 'shippingMarks', textarea: true },
-        { label: '总箱数', key: 'totalPackages' },
-        { label: '包装方式', key: 'packingMethod', placeholder: '如 纸箱' },
+        { label: '包装种类', key: 'packingKind', options: ['纸箱', '木箱', '托盘', '裸装', '其他'] },
         { label: '柜号', key: 'containerNo' },
         { label: '封条号', key: 'sealNo' },
       ],
@@ -162,26 +176,35 @@ export const DOC_EXTRA_SECTIONS: Record<string, DocSectionDef[]> = {
         { label: '箱长 (cm)', key: 'cartonL' },
         { label: '箱宽 (cm)', key: 'cartonW' },
         { label: '箱高 (cm)', key: 'cartonH' },
+        { label: '总箱数', key: 'totalPackages' },
       ],
     },
     {
-      title: '总重量体积',
+      title: '合计（自动算）',
       fields: [
-        { label: '总净重 (kg)', key: 'totalNetWeight' },
-        { label: '总毛重 (kg)', key: 'totalGrossWeight' },
-        { label: '总体积 (m³)', key: 'totalVolume' },
+        { label: '总件数', key: 'totalPieces', computed: 'packingPieces' },
+        { label: '总净重 (kg)', key: 'totalNetWeight', computed: 'packingNet' },
+        { label: '总毛重 (kg)', key: 'totalGrossWeight', computed: 'packingGross' },
+        { label: '总体积 (m³)', key: 'totalVolume', computed: 'packingVolume' },
+        { label: '装柜建议', key: 'containerAdvice', computed: 'packingAdvice' },
       ],
     },
   ],
   booking_note: [
     {
+      title: '货代信息',
+      fields: [
+        { label: '货代公司', key: 'forwarderName' },
+        { label: '货代地址', key: 'forwarderAddress' },
+        { label: '货代联系人', key: 'forwarderContact' },
+        { label: '货代电话', key: 'forwarderPhone' },
+        { label: '货代邮箱', key: 'forwarderEmail' },
+      ],
+    },
+    {
       title: '订舱信息',
       fields: [
-        { label: '发货人', key: 'shipper' },
-        { label: '收货人', key: 'consignee' },
-        { label: '通知方', key: 'notifyParty' },
         { label: '目的国', key: 'destCountry' },
-        { label: '运输方式', key: 'transportMethod' },
         { label: '柜型', key: 'containerType', placeholder: '如 40HQ' },
         { label: '柜量', key: 'containerQty' },
         { label: '期望船期', key: 'expectedSailDate' },
@@ -195,11 +218,13 @@ export const DOC_EXTRA_SECTIONS: Record<string, DocSectionDef[]> = {
       title: '装运信息',
       fields: [
         { label: '合同 / 信用证号', key: 'contractNo' },
-        { label: '开航日期', key: 'sailDate' },
-        { label: '预计到港', key: 'eta' },
+        { label: '船名 / 航次', key: 'vesselVoyage' },
+        { label: '提单号', key: 'blNo' },
         { label: '柜号', key: 'containerNo' },
         { label: '封条号', key: 'sealNo' },
-        { label: '包装种类', key: 'packingKind' },
+        { label: '开航日期', key: 'sailDate' },
+        { label: '预计到港', key: 'eta' },
+        { label: '包装种类', key: 'packingKind', options: ['纸箱', '木箱', '托盘', '裸装', '其他'] },
       ],
     },
   ],
@@ -207,18 +232,27 @@ export const DOC_EXTRA_SECTIONS: Record<string, DocSectionDef[]> = {
     {
       title: '申报信息',
       fields: [
-        { label: '申报单位', key: 'declarant' },
-        { label: '报关员', key: 'customsBroker' },
+        { label: '预录入编号', key: 'preEntryNo' },
         { label: '申报日期', key: 'declareDate' },
+        { label: '合同协议号', key: 'contractAgreementNo' },
         { label: '贸易方式', key: 'tradeMethod' },
         { label: '征免性质', key: 'exemptionNature' },
-        { label: '许可证号', key: 'licenseNo' },
+        { label: '征税比例', key: 'dutyRate', placeholder: '如 0 或 0.13' },
+        { label: '监管方式', key: 'supervisionMethod' },
+        { label: '运输方式', key: 'transportMethod' },
+        { label: '运输工具名称', key: 'vessel' },
+        { label: '航次号', key: 'voyageNo' },
+        { label: '提运单号', key: 'blNo' },
+        { label: '起运国', key: 'originCountry' },
+        { label: '运抵国', key: 'destCountry' },
+        { label: '指运港', key: 'portDestination' },
         { label: '成交方式', key: 'dealMethod' },
         { label: '运费', key: 'freightFee' },
         { label: '保费', key: 'premiumFee' },
         { label: '杂费', key: 'miscFee' },
-        { label: '合同协议号', key: 'contractAgreementNo' },
-        { label: '监管方式', key: 'supervisionMethod' },
+        { label: '申报单位', key: 'declarant' },
+        { label: '报关员', key: 'customsBroker' },
+        { label: '许可证号', key: 'licenseNo' },
         { label: '出口口岸', key: 'exportPort' },
         { label: '境内货源地', key: 'domesticOrigin' },
         { label: '卖方统一社会信用代码', key: 'sellerCreditCode' },
