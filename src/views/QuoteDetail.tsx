@@ -297,7 +297,7 @@ export default function QuoteDetail() {
           {extraSections.map((s) => (
             <div key={s.title}>
               <p className="mb-2 text-xs font-semibold text-brand">「{typeName}」{s.title}</p>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 {s.fields.map((f) => {
                   if (f.computed) {
                     const pt = packingTotals(doc);
@@ -315,7 +315,7 @@ export default function QuoteDetail() {
                     );
                   }
                   return (
-                    <div key={f.key} className={f.textarea ? 'sm:col-span-3' : ''}>
+                    <div key={f.key} className={f.textarea ? 'sm:col-span-2' : ''}>
                       <label className="label">{f.label}</label>
                       {f.options ? (
                         <select className="field" value={doc[f.key as keyof typeof doc]} onChange={(e) => setDoc((d) => ({ ...d, [f.key as keyof typeof d]: e.target.value }))}>

@@ -52,8 +52,9 @@ export default function DocFormSections({
   const hasHs = cols.includes('hsCode');
   const numCols = cols.filter((c) => c !== 'hsCode');
   const packSum = packingSummary(doc, items);
-  const field = (label: string, key: keyof QuoteDoc, placeholder = '') => (
-    <div>
+  /** 一格输入框；wide 时占两列（公司名称、地址、邮箱、单据编号这类长内容）。 */
+  const field = (label: string, key: keyof QuoteDoc, placeholder = '', wide = false) => (
+    <div className={wide ? 'sm:col-span-2' : ''}>
       <label className="label">{label}</label>
       <input className="field" value={doc[key]} onChange={set(key)} placeholder={placeholder} />
     </div>
@@ -124,8 +125,8 @@ export default function DocFormSections({
     <div className="space-y-4">
       <div>
         <p className="mb-2 text-xs font-semibold text-muted">单据信息</p>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {field(DOC_NO_LABEL[docType] ?? '单据编号', 'docNo', '留空用报价编号')}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {field(DOC_NO_LABEL[docType] ?? '单据编号', 'docNo', '留空用报价编号', true)}
           {field('单据日期', 'docDate', '如 2026-12-28')}
           {rules.showValidUntil && onValidUntilChange && (
             <div>
@@ -142,14 +143,14 @@ export default function DocFormSections({
             </div>
           )}
           {rules.showOrigin && field('原产地', 'origin', '如 China')}
-          {rules.showPoNo && field('客户 PO 号', 'poNo')}
+          {rules.showPoNo && field('客户 PO 号', 'poNo', '', true)}
         </div>
       </div>
       <div>
         <p className="mb-2 text-xs font-semibold text-muted">卖方 / 我方（默认从设置里的公司资料带入）</p>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {field('公司名称', 'sellerName')}
-          {field('地址', 'sellerAddress')}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {field('公司名称', 'sellerName', '', true)}
+          {field('地址', 'sellerAddress', '', true)}
           {field('联系人', 'sellerContact')}
           {field('电话', 'sellerPhone')}
           {field('邮箱', 'sellerEmail')}
@@ -177,9 +178,9 @@ export default function DocFormSections({
       <div>
         <p className="mb-2 text-xs font-semibold text-muted">{rules.buyerTitle}</p>
         {clientPicker}
-        <div className="grid gap-3 sm:grid-cols-3">
-          {field('公司名称', 'buyerName')}
-          {field('地址', 'buyerAddress')}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {field('公司名称', 'buyerName', '', true)}
+          {field('地址', 'buyerAddress', '', true)}
           {field('联系人', 'buyerContact')}
           {field('电话', 'buyerPhone')}
           {field('邮箱', 'buyerEmail')}
@@ -189,7 +190,7 @@ export default function DocFormSections({
       {rules.tradeSection && (
         <div>
           <p className="mb-2 text-xs font-semibold text-muted">贸易信息</p>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             {rules.showTradeTerm && (
               <div>
                 <label className="label">贸易术语</label>
@@ -200,7 +201,7 @@ export default function DocFormSections({
               </div>
             )}
             {rules.showTradeTerm && field('术语地点', 'termPlace', '如 Shanghai')}
-            {rules.showPayment && field('付款方式', 'payment', '如 30% TT in advance, 70% before shipment')}
+            {rules.showPayment && field('付款方式', 'payment', '如 30% TT in advance, 70% before shipment', true)}
             {rules.showLeadTime && field('交期', 'leadTime', '如 15 days after deposit')}
             {rules.showMoq && field('起订量', 'moq', '如 500 pcs per model')}
             {rules.showPorts && field('装运港', 'portLoading', '如 Shanghai')}

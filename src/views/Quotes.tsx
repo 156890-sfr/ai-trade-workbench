@@ -431,7 +431,7 @@ function NewQuoteForm({ clients, profile, initialItems, initialClientId, inquiry
             {sections.map((s) => (
               <div key={s.title} className="mb-3">
                 <p className="mb-2 text-xs font-semibold text-muted">{s.title}</p>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   {s.fields.map((f) => {
                     if (f.computed) {
                       const pt = packingTotals({ ...doc, ...(extras[t] || {}) });
@@ -449,7 +449,7 @@ function NewQuoteForm({ clients, profile, initialItems, initialClientId, inquiry
                       );
                     }
                     return (
-                      <div key={f.key} className={f.textarea ? 'sm:col-span-3' : ''}>
+                      <div key={f.key} className={f.textarea ? 'sm:col-span-2' : ''}>
                         <label className="label">{f.label}</label>
                         {f.options ? (
                           <select className="field" value={(extras[t]?.[f.key as keyof QuoteDoc] as string) ?? ''}
