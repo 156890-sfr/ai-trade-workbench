@@ -8,6 +8,15 @@ import { parseProductsFromText, parseCsv, type ParsedProduct } from '../productI
 /** 产品目录：用户自己的产品库（品名/规格/分类/单位/批发价/起订量）。
  * 报价时直接拿：点「生成报价」跳到单证新建，货物行已带上该产品；也可在新建报价里从目录选。
  * 单价 0 表示待定——价格以用户填的为准，绝不编造。 */
+/** 从 GitHub 找产品文件的候选名（按优先顺序）。 */
+const GITHUB_CATALOG_FILES = ['products-all-387.json', 'products-all.json', 'catalog.json', 'data/catalog.json', 'seo-export.csv'];
+
+async function fetchText(url: string): Promise<string> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
 export default function Products() {
   const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
@@ -88,17 +97,76 @@ export default function Products() {
   }
   async function importFromGithub() {
     const url = githubUrl.trim();
-    if (!/^https:\/\/(raw\.githubusercontent\.com|github\.com)\//.test(url)) {
-      setImportMsg('请填 GitHub 的 Raw 链接（raw.githubusercontent.com/…），或先在 GitHub 上点文件再点 Raw。');
+    const rawMatch = url.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/);
+    const blobMatch = url.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/);
+    const repoMatch = url.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+?)(?:\/tree\/([^/]+))?\/?$/);
+    if (!rawMatch && !blobMatch && !repoMatch) {
+      setImportMsg('请填 GitHub 的仓库链接（https://github.com/账号/仓库）或 Raw 链接（raw.githubusercontent.com/…）。');
       return;
     }
     setImportBusy('正在从 GitHub 拉取…（4MB 左右，稍等）');
     try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      stageImport(await res.text(), url);
-    } catch {
-      setImportMsg('拉取失败：请确认是公开仓库的 Raw 链接，且网络能打开 githubusercontent。');
+      // 1) Raw 链接：照原来直接拉
+      if (rawMatch) {
+        stageImport(await fetchText(url), url);
+        return;
+      }
+      // 2) GitHub 文件页链接：换成 Raw 链接再拉
+      if (blobMatch) {
+        const [, owner, repoRaw, branch, path] = blobMatch;
+        const repo = repoRaw.replace(/\.git$/, '');
+        stageImport(await fetchText(`https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}`), url);
+        return;
+      }
+      // 3) 仓库地址：先查目录列表找产品文件，找不到再逐个试候选 Raw 地址
+      const [, owner, repoRaw, treeBranch] = repoMatch as RegExpMatchArray;
+      const repo = repoRaw.replace(/\.git$/, '');
+      const branches = treeBranch ? [treeBranch] : ['main', 'master'];
+      try {
+        const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents${treeBranch ? `?ref=${encodeURIComponent(treeBranch)}` : ''}`;
+        const listRes = await fetch(apiUrl);
+        if (listRes.ok) {
+          const items = (await listRes.json()) as Array<{ type: string; path: string; download_url?: string | null }>;
+          for (const name of GITHUB_CATALOG_FILES) {
+            const hit = items.find((it) => it.type === 'file' && it.path === name && it.download_url);
+            if (hit?.download_url) {
+              stageImport(await fetchText(hit.download_url), hit.download_url);
+              return;
+            }
+          }
+        }
+      } catch {
+        // 目录列表拉不到就走候选地址直试
+      }
+      let fetchedButUnparsed = false;
+      for (const b of branches) {
+        for (const name of GITHUB_CATALOG_FILES) {
+          const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${b}/${name}`;
+          try {
+            const text = await fetchText(rawUrl);
+            const r = parseProductsFromText(text, rawUrl);
+            if (!r.error && r.products.length) {
+              stageImport(text, rawUrl);
+              return;
+            }
+            fetchedButUnparsed = true;
+          } catch {
+            // 这个候选不存在或拉不到，试下一个
+          }
+        }
+      }
+      if (fetchedButUnparsed) {
+        setImportMsg('拉到了文件，但内容认不出来：请确认是产品目录文件（catalog.json、seo-export.csv 这类），或直接贴产品文件的 Raw 链接。');
+      } else {
+        setImportMsg(`这个仓库里没找到产品文件（${GITHUB_CATALOG_FILES.join('、')}）：请确认仓库是公开的、里面有产品文件，或直接贴产品文件的 Raw 链接。`);
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      if (msg.includes('404')) {
+        setImportMsg('这个链接打不开（404）：请确认文件存在且仓库是公开的。');
+      } else {
+        setImportMsg('拉取失败：网络打不开 githubusercontent.com，请检查网络后重试。');
+      }
     } finally {
       setImportBusy('');
     }
@@ -211,12 +279,12 @@ export default function Products() {
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1">
-            <label className="label">从 GitHub 导入（公开仓库的 Raw 链接）</label>
-            <input className="field" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} placeholder="https://raw.githubusercontent.com/你的账号/仓库/main/data/catalog.json" />
+            <label className="label">从 GitHub 导入（仓库链接或 Raw 链接）</label>
+            <input className="field" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} placeholder="https://github.com/你的账号/仓库（或 Raw 链接）" />
           </div>
           <button className="btn btn-sm" type="button" onClick={importFromGithub}>拉取并识别</button>
         </div>
-        <p className="text-xs text-muted">填公开仓库的 Raw 链接（catalog.json 或 seo-export.csv 都认），点「拉取并识别」。以前预填的球衣目录仓库已删掉，这里不再预填。</p>
+        <p className="text-xs text-muted">填仓库链接或公开仓库的 Raw 链接（catalog.json 或 seo-export.csv 都认），点「拉取并识别」：贴仓库链接会自动去找里面的产品文件。以前预填的球衣目录仓库已删掉，这里不再预填。</p>
         {showPaste && (
           <div>
             <label className="label">粘贴产品内容（CSV、JSON、Markdown 表格都行）</label>
