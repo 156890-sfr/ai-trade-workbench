@@ -82,12 +82,12 @@ function Shell({ defaultPassword }: { defaultPassword: boolean }) {
   }
   return (
     <div className="flex min-h-screen bg-brand-tint">
-      <aside className="no-print hidden w-52 shrink-0 flex-col border-r border-line bg-paper p-3 md:flex">
-        <div className="mb-5 px-2 pt-1">
+      <aside className="no-print sticky top-0 hidden h-screen w-52 shrink-0 flex-col border-r border-line bg-paper p-3 md:flex">
+        <div className="mb-5 shrink-0 px-2 pt-1">
           <p className="text-base font-extrabold text-ink">外贸工作台</p>
           <p className="text-[10px] text-muted">AI Trade Workbench</p>
         </div>
-        <nav className="space-y-1">
+        <nav className="sidebar-nav min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
           {NAV.map((n) => (
             <NavLink
               key={n.to}
@@ -102,7 +102,7 @@ function Shell({ defaultPassword }: { defaultPassword: boolean }) {
             </NavLink>
           ))}
         </nav>
-        <div className="mt-auto space-y-3">
+        <div className="mt-auto shrink-0 space-y-3 pt-3">
           <BrandSwatches />
           <button onClick={toggleGlassTheme} className="btn-outline w-full" title="切换毛玻璃主题">🧊 毛玻璃主题</button>
           <button onClick={logout} className="btn-outline w-full">退出登录</button>

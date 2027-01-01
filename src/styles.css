@@ -61,6 +61,23 @@
 }
 
 /* ============================================================
+   左侧边栏导航滚动条 —— 标签太多时上下滑，细条、跟品牌色搭
+   ============================================================ */
+.sidebar-nav {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--brand) / 0.45) transparent;
+}
+.sidebar-nav::-webkit-scrollbar { width: 6px; }
+.sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: hsl(var(--brand) / 0.35);
+  border-radius: 9999px;
+}
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--brand) / 0.6);
+}
+
+/* ============================================================
    🧊 毛玻璃主题（Liquid Glass）—— html.glass 一键开关
    渐变极光底 + backdrop-blur 半透明面板，零新依赖
    ============================================================ */
