@@ -69,9 +69,13 @@ export default function Agent() {
       setInbox(r.messages || []);
     } catch { /* 工作台没起来就等下一次 */ }
   }
+  const lastInboxMsg = inbox.length ? inbox[inbox.length - 1] : null;
+  /* 最后一条是用户刚发的、还没被标已读的消息 → Harbor 还没回，显示“正在回复…”；回复一到就消失。 */
+  const harborTyping = !!lastInboxMsg && lastInboxMsg.role === 'user' && lastInboxMsg.status === 'new';
+
   useEffect(() => {
     loadInbox();
-    const t = setInterval(loadInbox, 30000);
+    const t = setInterval(loadInbox, 3000);
     return () => clearInterval(t);
   }, []);
   useEffect(() => { inboxBottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [inbox]);
@@ -207,6 +211,7 @@ export default function Agent() {
                 </div>
               </div>
             ))}
+            {harborTyping && <p className="text-sm text-muted">Harbor 正在回复…</p>}
             {inboxErr && <p className="text-sm text-red-700">❌ {inboxErr}</p>}
             <div ref={inboxBottomRef} />
           </div>
